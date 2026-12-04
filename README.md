@@ -56,8 +56,12 @@ npm run dev:web
 npm run dev:api
 ```
 
-The browser test command checks authentication and profile screens at phone, tablet, desktop, and 320px widths, including axe accessibility and keyboard-flow checks.
+The browser test command checks authentication, profile, history, and focus screens at phone, tablet, desktop, and 320px widths, including axe accessibility and keyboard-flow checks.
 
 Session-history API integration tests can be run with `TEST_MONGODB_URI` set to a local MongoDB server; they create and remove a uniquely named test database. For example: `TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test --workspace @velvetfocus/api`.
+
+The Focus page uses your saved timer and audio preferences. Completed focus sessions are saved to history; skipped or reset timers are not. Timer progress and unsaved completions are retained in the current browser tab. Signing out pauses the timer, and leaving Focus stops audio.
+
+The audio player currently uses a temporary original loop in `apps/web/public/audio/placeholder.wav`. Replace it with a properly licensed WAV file at the same path when your audio is ready; change the track label in `apps/web/src/app/focus/focus.html` as needed. The placeholder can be regenerated with `python3 tools/generate-placeholder-audio.py`.
 
 See [the design reference notes](docs/design-reference.md) before implementing any screen. The desktop and mobile Figma prototypes are the required visual source of truth.

@@ -13,7 +13,9 @@ import { AuthService } from '../core/auth/auth.service';
           <span class="site-brand__mark" aria-hidden="true"></span><span>VelvetFocus</span>
         </a>
         <nav class="site-nav" aria-label="Main navigation">
-          <span aria-disabled="true">Focus</span>
+          <a routerLink="/focus" [attr.aria-current]="active() === 'focus' ? 'page' : null"
+            >Focus</a
+          >
           <a routerLink="/history" [attr.aria-current]="active() === 'history' ? 'page' : null">
             <span class="site-nav__desktop">Session history</span
             ><span class="site-nav__mobile">History</span>
@@ -35,7 +37,7 @@ import { AuthService } from '../core/auth/auth.service';
   `,
 })
 export class SiteHeaderComponent {
-  readonly active = input.required<'history' | 'preferences'>();
+  readonly active = input.required<'focus' | 'history' | 'preferences'>();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 

@@ -1,36 +1,36 @@
-import * as assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { after, before, test } from 'node:test';
-import type { AddressInfo } from 'node:net';
-import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
-import { createApp } from '../src/app.js';
+import * as assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
+import type { AddressInfo } from "node:net";
+import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
+import { createApp } from "../src/app.js";
 
-const uri = process.env['TEST_MONGODB_URI'];
-const secret = 'integration-test-secret-with-at-least-32-characters';
+const uri = process.env["TEST_MONGODB_URI"];
+const secret = "integration-test-secret-with-at-least-32-characters";
 const firstUser = new mongoose.Types.ObjectId().toString();
 const otherUser = new mongoose.Types.ObjectId().toString();
 const firstToken = jwt.sign({ sub: firstUser }, secret);
 const otherToken = jwt.sign({ sub: otherUser }, secret);
-let server: ReturnType<ReturnType<typeof createApp>['listen']>;
+let server: ReturnType<ReturnType<typeof createApp>["listen"]>;
 let baseUrl: string;
 let sessionId: string;
 const body = {
-  taskName: 'Plan API routes',
-  category: 'Coding',
+  taskName: "Plan API routes",
+  category: "Coding",
   durationMinutes: 25,
-  notes: 'Map routes',
-  completedAt: '2026-03-01T12:00:00.000Z',
+  notes: "Map routes",
+  completedAt: "2026-03-01T12:00:00.000Z",
   isManual: true,
 };
 
 before(async () => {
   if (!uri) return;
   await mongoose.connect(uri, {
-    dbName: `velvetfocus_test_${randomUUID().replaceAll('-', '')}`,
+    dbName: `velvetfocus_test_${randomUUID().replaceAll("-", "")}`,
   });
   server = createApp(secret).listen(0);
-  await new Promise<void>((resolve) => server.once('listening', resolve));
+  await new Promise<void>((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/sessions`;
 });
 
@@ -44,10 +44,10 @@ after(async () => {
 });
 
 test(
-  'create, filter, update, reload, and delete an owned session',
+  "create, filter, update, reload, and delete an owned session",
   { skip: !uri },
   async () => {
-    const created = await request('', 'POST', firstToken, body);
+    const created = await request("", "POST", firstToken, body);
     assert.equal(created.status, 201);
     const data = (await created.json()) as {
       session: { id: string; taskName: string };
@@ -56,8 +56,8 @@ test(
     assert.equal(data.session.taskName, body.taskName);
 
     const filtered = await request(
-      '?q=API&category=Coding&from=2026-03-01T00%3A00%3A00.000Z&to=2026-03-02T00%3A00%3A00.000Z',
-      'GET',
+      "?q=API&category=Coding&from=2026-03-01T00%3A00%3A00.000Z&to=2026-03-02T00%3A00%3A00.000Z",
+      "GET",
       firstToken,
     );
     const page = (await filtered.json()) as {
@@ -66,58 +66,58 @@ test(
     };
     assert.equal(page.total, 1);
     assert.equal(page.totalMinutes, 25);
-    const missing = await request('?q=not+found', 'GET', firstToken);
+    const missing = await request("?q=not+found", "GET", firstToken);
     assert.equal(((await missing.json()) as { total: number }).total, 0);
 
-    const updated = await request(`/${sessionId}`, 'PATCH', firstToken, {
-      taskName: 'Updated task',
+    const updated = await request(`/${sessionId}`, "PATCH", firstToken, {
+      taskName: "Updated task",
       durationMinutes: 40,
     });
     assert.equal(updated.status, 200);
-    const reloaded = await request(`/${sessionId}`, 'GET', firstToken);
+    const reloaded = await request(`/${sessionId}`, "GET", firstToken);
     assert.equal(
       ((await reloaded.json()) as { session: { taskName: string } }).session
         .taskName,
-      'Updated task',
+      "Updated task",
     );
 
-    for (const method of ['GET', 'PATCH', 'DELETE']) {
+    for (const method of ["GET", "PATCH", "DELETE"]) {
       const response = await request(
         `/${sessionId}`,
         method,
         otherToken,
-        method === 'PATCH' ? { taskName: 'Other user' } : undefined,
+        method === "PATCH" ? { taskName: "Other user" } : undefined,
       );
       assert.equal(response.status, 404);
     }
-    assert.equal((await request('', 'GET', otherToken)).status, 200);
+    assert.equal((await request("", "GET", otherToken)).status, 200);
     assert.equal(
-      (await request(`/${sessionId}`, 'DELETE', firstToken)).status,
+      (await request(`/${sessionId}`, "DELETE", firstToken)).status,
       204,
     );
     assert.equal(
-      (await request(`/${sessionId}`, 'GET', firstToken)).status,
+      (await request(`/${sessionId}`, "GET", firstToken)).status,
       404,
     );
   },
 );
 
 test(
-  'session API rejects unauthenticated, invalid, and missing records',
+  "session API rejects unauthenticated, invalid, and missing records",
   { skip: !uri },
   async () => {
-    assert.equal((await request('', 'GET', '')).status, 401);
+    assert.equal((await request("", "GET", "")).status, 401);
     assert.equal(
-      (await request('', 'POST', firstToken, { ...body, durationMinutes: 241 }))
+      (await request("", "POST", firstToken, { ...body, durationMinutes: 241 }))
         .status,
       400,
     );
-    assert.equal((await request('/bad-id', 'GET', firstToken)).status, 404);
+    assert.equal((await request("/bad-id", "GET", firstToken)).status, 404);
     assert.equal(
       (
         await request(
-          '?from=2026-03-02T00%3A00%3A00.000Z&to=2026-03-01T00%3A00%3A00.000Z',
-          'GET',
+          "?from=2026-03-02T00%3A00%3A00.000Z&to=2026-03-01T00%3A00%3A00.000Z",
+          "GET",
           firstToken,
         )
       ).status,
@@ -127,25 +127,61 @@ test(
 );
 
 test(
-  'filters, historical categories, totals, and pagination remain user-scoped',
+  "timer session completion can be retried without creating duplicates",
+  { skip: !uri },
+  async () => {
+    const token = jwt.sign(
+      { sub: new mongoose.Types.ObjectId().toString() },
+      secret,
+    );
+    const completionId = new mongoose.Types.ObjectId().toString();
+    const timer = { ...body, isManual: false, completionId };
+    const first = await request("", "POST", token, timer);
+    const second = await request("", "POST", token, timer);
+    assert.equal(first.status, 201);
+    assert.equal(second.status, 200);
+    assert.equal(
+      ((await first.json()) as { session: { id: string } }).session.id,
+      ((await second.json()) as { session: { id: string } }).session.id,
+    );
+    const page = await request("", "GET", token);
+    assert.equal(((await page.json()) as { total: number }).total, 1);
+    assert.equal(
+      (await request("", "POST", token, { ...timer, isManual: true })).status,
+      400,
+    );
+    assert.equal((await request("", "POST", otherToken, timer)).status, 409);
+  },
+);
+
+test(
+  "filters, historical categories, totals, and pagination remain user-scoped",
   { skip: !uri },
   async () => {
     const user = new mongoose.Types.ObjectId().toString();
     const token = jwt.sign({ sub: user }, secret);
     for (const [taskName, category, completedAt, durationMinutes] of [
-      ['Literal [task]', 'Old category', '2026-03-01T00:00:00.000Z', 20],
-      ['Second task', 'Coding', '2026-03-01T12:00:00.000Z', 30],
-      ['Next day', 'Coding', '2026-03-02T00:00:00.000Z', 40],
+      ["Literal [task]", "Old category", "2026-03-01T00:00:00.000Z", 20],
+      ["Second task", "Coding", "2026-03-01T12:00:00.000Z", 30],
+      ["Next day", "Coding", "2026-03-02T00:00:00.000Z", 40],
     ] as const) {
       assert.equal(
-        (await request('', 'POST', token, { ...body, taskName, category, completedAt, durationMinutes })).status,
+        (
+          await request("", "POST", token, {
+            ...body,
+            taskName,
+            category,
+            completedAt,
+            durationMinutes,
+          })
+        ).status,
         201,
       );
     }
 
     const response = await request(
-      '?from=2026-03-01T00%3A00%3A00.000Z&to=2026-03-02T00%3A00%3A00.000Z&limit=1&page=2',
-      'GET',
+      "?from=2026-03-01T00%3A00%3A00.000Z&to=2026-03-02T00%3A00%3A00.000Z&limit=1&page=2",
+      "GET",
       token,
     );
     const page = (await response.json()) as {
@@ -156,12 +192,22 @@ test(
     };
     assert.equal(page.total, 2);
     assert.equal(page.totalMinutes, 50);
-    assert.deepEqual(page.sessions.map((session) => session.taskName), ['Literal [task]']);
-    assert.deepEqual(page.categories.sort(), ['Coding', 'Old category']);
-    const literal = await request('?q=%5Btask%5D&category=Old%20category', 'GET', token);
+    assert.deepEqual(
+      page.sessions.map((session) => session.taskName),
+      ["Literal [task]"],
+    );
+    assert.deepEqual(page.categories.sort(), ["Coding", "Old category"]);
+    const literal = await request(
+      "?q=%5Btask%5D&category=Old%20category",
+      "GET",
+      token,
+    );
     assert.equal(((await literal.json()) as { total: number }).total, 1);
-    const other = await request('?category=Old%20category', 'GET', otherToken);
-    const otherPage = (await other.json()) as { total: number; categories: string[] };
+    const other = await request("?category=Old%20category", "GET", otherToken);
+    const otherPage = (await other.json()) as {
+      total: number;
+      categories: string[];
+    };
     assert.equal(otherPage.total, 0);
     assert.deepEqual(otherPage.categories, []);
   },
@@ -177,7 +223,7 @@ function request(
     method,
     headers: {
       ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...(value ? { 'content-type': 'application/json' } : {}),
+      ...(value ? { "content-type": "application/json" } : {}),
     },
     ...(value ? { body: JSON.stringify(value) } : {}),
   });

@@ -48,6 +48,17 @@ export class SessionService {
     });
   }
 
+  createCompleted(
+    session: SessionInput,
+    completionId: string,
+  ): Observable<{ session: SessionRecord }> {
+    return this.http.post<{ session: SessionRecord }>('/api/sessions', {
+      ...session,
+      isManual: false,
+      completionId,
+    });
+  }
+
   update(id: string, session: SessionInput): Observable<{ session: SessionRecord }> {
     return this.http.patch<{ session: SessionRecord }>(
       `/api/sessions/${encodeURIComponent(id)}`,

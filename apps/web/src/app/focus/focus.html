@@ -1,0 +1,250 @@
+<app-site-header active="focus" />
+<main class="focus-main">
+  <div class="focus-heading">
+    <div>
+      <h1>Make room for focus.</h1>
+      <p>One task, a few good beats, and a little momentum.</p>
+    </div>
+    <time [attr.datetime]="now | date: 'yyyy-MM-dd'">{{ now | date: 'EEEE, MMM d' }}</time>
+  </div>
+  @if (loading()) {
+    <p role="status">Loading your focus settings…</p>
+  }
+  @if (error()) {
+    <section class="focus-panel" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Try again</button>
+    </section>
+  }
+  @if (user(); as profile) {
+    @if (timer.state(); as state) {
+      <div class="focus-grid">
+        <section class="focus-panel timer-panel" aria-label="Focus timer">
+          <div class="segmented" role="group" aria-label="Timer mode">
+            <button
+              type="button"
+              [attr.aria-pressed]="state.mode === 'focus'"
+              (click)="selectMode('focus')"
+            >
+              Focus
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="state.mode === 'short'"
+              (click)="selectMode('short')"
+            >
+              Short Break
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="state.mode === 'long'"
+              (click)="selectMode('long')"
+            >
+              Long Break
+            </button>
+          </div>
+          <div class="timer-circle">
+            <span class="timer-time" aria-label="Time remaining">{{ remaining() }}</span>
+            <span>{{ state.mode === 'focus' ? 'TIME TO FOCUS' : 'TIME FOR A BREAK' }}</span>
+          </div>
+          <p class="timer-cycle">
+            Session {{ (state.completedFocuses % 4) + 1 }} of 4 ·
+            {{ state.completedFocuses % 4 === 3 ? 'Long' : 'Short' }} break next
+          </p>
+          <form [formGroup]="taskForm" (ngSubmit)="start()" novalidate>
+            <div class="task-row">
+              <div class="focus-field">
+                <label for="focus-task">Task name</label>
+                <input
+                  id="focus-task"
+                  formControlName="task"
+                  maxlength="100"
+                  placeholder="What are you working on?"
+                  [readonly]="!!state.deadline"
+                  [attr.aria-invalid]="taskForm.controls.task.invalid && submitted()"
+                  [attr.aria-describedby]="
+                    taskForm.controls.task.invalid && submitted() ? 'focus-task-error' : null
+                  "
+                />
+                @if (taskForm.controls.task.invalid && submitted()) {
+                  <p id="focus-task-error" class="field-error">Enter a task name.</p>
+                }
+              </div>
+              <div class="focus-field">
+                <label for="focus-category">Category</label>
+                <select
+                  id="focus-category"
+                  formControlName="category"
+                  [attr.disabled]="state.deadline ? '' : null"
+                >
+                  <option value="General">General</option>
+                  @for (category of profile.categories; track category) {
+                    @if (category !== 'General') {
+                      <option [value]="category">{{ category }}</option>
+                    }
+                  }
+                  @if (
+                    state.category !== 'General' && !profile.categories.includes(state.category)
+                  ) {
+                    <option [value]="state.category">{{ state.category }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="focus-field new-category">
+              <label for="focus-new-category">New category</label>
+              <div>
+                <input
+                  id="focus-new-category"
+                  formControlName="newCategory"
+                  maxlength="30"
+                  placeholder="e.g. INF-656"
+                /><button
+                  class="primary"
+                  type="button"
+                  [disabled]="addingCategory() || !!state.deadline"
+                  (click)="addCategory()"
+                >
+                  + Add Tag
+                </button>
+              </div>
+              <p>
+                Add a tag on the fly. Presets and saved tags stay available in the category menu.
+              </p>
+              @if (categoryError()) {
+                <p class="field-error" role="alert">{{ categoryError() }}</p>
+              }
+            </div>
+            <div class="timer-actions">
+              <button
+                class="primary"
+                type="submit"
+                [disabled]="!!state.deadline || !!state.pending"
+              >
+                ▶ &nbsp; Start
+              </button>
+              <button type="button" [disabled]="!state.deadline" (click)="timer.pause()">
+                Pause
+              </button>
+              <button type="button" (click)="reset()">Reset</button>
+              <button class="skip" type="button" (click)="skip()">Skip →</button>
+            </div>
+          </form>
+          <p role="status" class="timer-status">{{ timer.message() }}</p>
+          @if (timer.saveError()) {
+            <div class="field-error" role="alert">
+              {{ timer.saveError() }}
+              <button type="button" [disabled]="timer.saving()" (click)="timer.savePending()">
+                Retry save
+              </button>
+            </div>
+          }
+        </section>
+        <aside class="focus-panel today-panel" aria-labelledby="today-title">
+          <h2 id="today-title">Today’s sessions</h2>
+          @if (todayError()) {
+            <p role="alert">
+              {{ todayError() }} <button type="button" (click)="loadToday()">Try again</button>
+            </p>
+          }
+          @if (today(); as page) {
+            <span class="today-count">{{ page.total }} completed</span>
+            <p class="today-total">
+              <strong>{{ page.totalMinutes }}</strong> minutes of focused time
+            </p>
+            @if (!page.total) {
+              <p>No sessions yet today.</p>
+            }
+            <ol>
+              @for (session of page.sessions; track session.id; let i = $index) {
+                <li>
+                  <span class="today-number">{{ i + 1 < 10 ? '0' : '' }}{{ i + 1 }}</span>
+                  <div>
+                    <strong>{{ session.taskName }}</strong
+                    ><small>{{ session.category }} · {{ session.durationMinutes }} min</small>
+                  </div>
+                  <time [attr.datetime]="session.completedAt">{{
+                    session.completedAt | date: 'HH:mm'
+                  }}</time>
+                </li>
+              }
+            </ol>
+          } @else if (!todayError()) {
+            <p role="status">Loading today’s sessions…</p>
+          }
+          <a routerLink="/history">View session history →</a>
+        </aside>
+      </div>
+      <section class="focus-panel audio-panel" aria-label="Lo-fi radio">
+        <span class="audio-art" aria-hidden="true"><span></span></span>
+        <div class="audio-player">
+          <label for="focus-track">LO-FI RADIO</label>
+          <div class="audio-controls">
+            <select id="focus-track">
+              <option>Midnight study · Temporary instrumental</option>
+            </select>
+            <audio
+              #audio
+              src="/audio/placeholder.wav"
+              loop
+              preload="none"
+              (play)="playing.set(true)"
+              (pause)="playing.set(false)"
+              (error)="audioError.set('Audio could not be loaded.')"
+            ></audio>
+            <button
+              class="audio-play"
+              type="button"
+              [disabled]="audioMode() === 'mute'"
+              [attr.aria-label]="playing() ? 'Pause audio' : 'Play audio'"
+              (click)="toggleAudio()"
+            >
+              {{ playing() ? 'Ⅱ' : '▶' }}
+            </button>
+            <label for="focus-volume">Volume</label
+            ><input
+              id="focus-volume"
+              type="range"
+              min="0"
+              max="100"
+              [value]="volume()"
+              (input)="setVolume($event)"
+            /><span>{{ volume() }}%</span>
+          </div>
+          @if (audioError()) {
+            <p role="alert">{{ audioError() }}</p>
+          } @else {
+            <p>{{ playing() ? 'Playing temporary audio' : 'Ready when you are' }}</p>
+          }
+        </div>
+        <div class="audio-mode">
+          <span>PLAY AUDIO</span>
+          <div class="segmented" role="group" aria-label="Audio playback mode">
+            <button
+              type="button"
+              [attr.aria-pressed]="audioMode() === 'focus'"
+              (click)="setAudioMode('focus')"
+            >
+              During Focus
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="audioMode() === 'break'"
+              (click)="setAudioMode('break')"
+            >
+              During Breaks
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="audioMode() === 'mute'"
+              (click)="setAudioMode('mute')"
+            >
+              Muted
+            </button>
+          </div>
+          <p>Finished sessions save automatically.</p>
+        </div>
+      </section>
+    }
+  }
+</main>
