@@ -65,6 +65,16 @@
         <p class="auth-request-error" role="alert">{{ requestError() }}</p>
       }
 
+      @if (mode() === 'forgot-password' && recoveryAvailability() === 'unavailable') {
+        <p class="auth-request-error" role="status">Password recovery is unavailable because email delivery is not configured.</p>
+      }
+      @if ((mode() === 'login' || mode() === 'forgot-password') && recoveryAvailability() === 'error') {
+        <p class="auth-request-error" role="alert">
+          Could not check password recovery availability.
+          <button type="button" class="auth-inline-link" (click)="checkRecoveryAvailability()">Try again</button>
+        </p>
+      }
+
       @if (mode() === 'login' || mode() === 'signup') {
         <nav class="auth-switch" aria-label="Account access">
           <a
@@ -114,7 +124,7 @@
                 {{ mode() === 'reset-password' ? 'New password' : 'Password' }}
                 <span class="vf-required" aria-hidden="true">Required</span>
               </label>
-              @if (mode() === 'login') {
+              @if (mode() === 'login' && recoveryAvailability() === 'available') {
                 <a class="auth-inline-link" routerLink="/auth/forgot-password">
                   Forgot password?
                 </a>
@@ -203,7 +213,8 @@
           <p class="auth-demo-note">Your sessions, playlists, and preferences. All yours.</p>
         }
 
-        <button class="auth-primary" type="submit" [disabled]="pending()">
+        <button class="auth-primary" type="submit"
+          [disabled]="pending() || (mode() === 'forgot-password' && recoveryAvailability() !== 'available')">
           @if (pending()) {
             Please wait…
           } @else {

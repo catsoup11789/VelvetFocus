@@ -19,6 +19,7 @@ export interface PasswordResetMailer {
 }
 
 export interface PasswordResetService {
+  readonly available: boolean;
   request(email: string): Promise<void>;
   reset(token: string, password: string): Promise<void>;
 }
@@ -30,6 +31,7 @@ export function createPasswordResetService(
   now: () => Date = () => new Date(),
 ): PasswordResetService {
   return {
+    available: !!mailer,
     async request(email) {
       if (!mailer) {
         throw new ApiError(

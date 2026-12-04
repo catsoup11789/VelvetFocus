@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import { LiveStatusComponent } from '../shared/live-status.component';
@@ -21,6 +22,7 @@ export class AuthComponent {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private recoveryCheck?: Subscription;
 
   readonly mode = signal<AuthMode>('login');
   readonly showPassword = signal(false);
@@ -29,6 +31,7 @@ export class AuthComponent {
   readonly submitted = signal(false);
   readonly statusMessage = signal('');
   readonly requestError = signal('');
+  readonly recoveryAvailability = signal<'loading' | 'available' | 'unavailable' | 'error'>('loading');
 
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -41,6 +44,7 @@ export class AuthComponent {
       const mode = data['mode'];
       if (isAuthMode(mode)) {
         this.mode.set(mode);
+        if (mode === 'login' || mode === 'forgot-password') this.checkRecoveryAvailability();
         this.requestError.set('');
         this.statusMessage.set(
           mode === 'reset-sent'
@@ -55,6 +59,19 @@ export class AuthComponent {
         this.form.reset({ email: '', password: '', confirmPassword: '' });
       }
     });
+  }
+
+  checkRecoveryAvailability(): void {
+    this.recoveryCheck?.unsubscribe();
+    this.recoveryAvailability.set('loading');
+    this.recoveryCheck = this.authService.passwordRecoveryAvailability()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => this.recoveryAvailability.set(
+          result?.available === true ? 'available' : result?.available === false ? 'unavailable' : 'error',
+        ),
+        error: () => this.recoveryAvailability.set('error'),
+      });
   }
 
   showEmailError(): boolean {
@@ -115,6 +132,7 @@ export class AuthComponent {
 
     const email = this.form.controls.email.value.trim();
     if (this.mode() === 'forgot-password') {
+      if (this.recoveryAvailability() !== 'available') return;
       if (this.form.controls.email.invalid) {
         this.form.controls.email.markAsTouched();
         document.getElementById('auth-email')?.focus();

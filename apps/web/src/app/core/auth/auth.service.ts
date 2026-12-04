@@ -40,6 +40,10 @@ export class AuthService {
     });
   }
 
+  passwordRecoveryAvailability(): Observable<{ available: boolean }> {
+    return this.http.get<{ available: boolean }>('/api/auth/password-recovery');
+  }
+
   resetPassword(token: string, password: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>('/api/auth/password-resets', {
       token,

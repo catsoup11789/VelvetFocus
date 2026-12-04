@@ -1,5 +1,6 @@
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import axe from 'axe-core';
 import { AuthService } from '../core/auth/auth.service';
 import { AuthComponent } from './auth.component';
@@ -10,7 +11,7 @@ describe('AuthComponent', () => {
       imports: [AuthComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: {} },
+        { provide: AuthService, useValue: { passwordRecoveryAvailability: () => of({ available: true }) } },
       ],
     }).compileComponents();
   });

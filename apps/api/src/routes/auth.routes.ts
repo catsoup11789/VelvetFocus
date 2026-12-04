@@ -54,6 +54,12 @@ export function createAuthRouter(
 ): Router {
   const router = Router();
 
+  router.get('/password-recovery', (_request, response) => {
+    response.set('Cache-Control', 'no-store').json({
+      available: passwordResetService?.available ?? false,
+    });
+  });
+
   router.post('/register', async (request, response) => {
     const body = parseBody(registrationSchema, request.body);
     const derivedUsername = usernameFromEmail(body.email);

@@ -102,6 +102,29 @@ test('reset requests return the same response for known and unknown accounts', a
   );
 });
 
+test('recovery availability reflects whether email delivery is configured', async () => {
+  const configured = await fetch(`${baseUrl}/api/auth/password-recovery`);
+  assert.equal(configured.status, 200);
+  assert.equal(configured.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await configured.json(), { available: true });
+
+  const unconfigured = createApp(jwtSecret, createPasswordResetService(store, null, 'http://localhost:4200')).listen(0);
+  await new Promise<void>((resolve) => unconfigured.once('listening', resolve));
+  try {
+    const address = unconfigured.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/auth/password-recovery`);
+    assert.deepEqual(await response.json(), { available: false });
+    const request = await fetch(`http://127.0.0.1:${address.port}/api/auth/password-reset-requests`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: knownEmail }),
+    });
+    assert.equal(request.status, 503);
+  } finally {
+    await new Promise<void>((resolve, reject) => unconfigured.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
 test('a valid reset link updates the password and can only be used once', async () => {
   const token = new URL(sentLinks[0]!).searchParams.get('token')!;
   const response = await fetch(`${baseUrl}/api/auth/password-resets`, {
@@ -124,6 +147,16 @@ test('a valid reset link updates the password and can only be used once', async 
   });
   assert.equal(secondUse.status, 400);
   assert.equal(storedTokenHash, null);
+});
+
+test('existing reset links can be used after email delivery is disabled', async () => {
+  const token = 'previously-issued-token';
+  storedTokenHash = hashPasswordResetToken(token);
+  storedTokenExpiry = new Date(fixedNow.getTime() + 60_000);
+  const service = createPasswordResetService(store, null, 'http://localhost:4200', () => fixedNow);
+  await service.reset(token, 'another-new-password');
+  assert.ok(savedPasswordHash);
+  assert.equal(await bcrypt.compare('another-new-password', savedPasswordHash), true);
 });
 
 test('an expired reset link is rejected', async () => {

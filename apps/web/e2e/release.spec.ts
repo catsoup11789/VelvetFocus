@@ -11,6 +11,7 @@ for (const path of ['/auth/login', '/auth/signup', '/auth/forgot-password', '/au
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 640, height: 900 });
     await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+    await page.route('**/api/auth/password-recovery', (route) => route.fulfill({ json: { available: true } }));
     await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
     await page.route('**/api/sessions**', (route) => route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
     await page.route('**/api/analytics/summary**', (route) => route.fulfill({ json: { totalMinutes: 0, sessionCount: 0, daily: [], categories: [], streak: 0, streakAsOf: '2026-03-08' } }));

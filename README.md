@@ -35,6 +35,7 @@
 | `SMTP_FROM` | Optional: defaults to `SMTP_USER`. |
 
 Never commit credentials or database connection strings containing secrets.
+When SMTP is disabled, the login page hides password recovery and direct recovery requests show it as unavailable.
 
 ## Tests
 

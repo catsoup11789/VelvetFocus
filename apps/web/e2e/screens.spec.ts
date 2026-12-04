@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 import axe from 'axe-core';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/auth/password-recovery', (route) => route.fulfill({ json: { available: true } }));
+});
+
 const profile = {
   id: 'user-1',
   username: 'River',
@@ -60,6 +64,36 @@ test('sign-in screen meets WCAG AA and reflows at 320px', async ({ page }) => {
 
   await page.setViewportSize({ width: 320, height: 812 });
   await expectNoHorizontalOverflow(page);
+});
+
+test('password recovery reflects SMTP availability and reports check failures', async ({ page }) => {
+  let availability: 'disabled' | 'enabled' | 'error' = 'disabled';
+  await page.route('**/api/auth/password-recovery', (route) =>
+    availability === 'error'
+      ? route.fulfill({ status: 503, json: { error: 'unavailable' } })
+      : route.fulfill({ json: { available: availability === 'enabled' } }),
+  );
+  await page.goto('/auth/login');
+  await expect(page.getByRole('link', { name: 'Forgot password?' })).toHaveCount(0);
+  await page.goto('/auth/forgot-password');
+  await expect(page.getByRole('status').filter({ hasText: 'Password recovery is unavailable' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeDisabled();
+  await expectWcagAa(page);
+
+  availability = 'enabled';
+  await page.goto('/auth/login');
+  await expect(page.getByRole('link', { name: 'Forgot password?' })).toBeVisible();
+  await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
+
+  availability = 'error';
+  await page.goto('/auth/forgot-password');
+  await expect(page.getByRole('alert')).toContainText('Could not check password recovery availability.');
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeDisabled();
+  availability = 'enabled';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 for (const authScreen of [
@@ -266,7 +300,7 @@ test.describe('profile and preferences', () => {
 
     await focusMinutes.fill('120');
     await page.getByRole('button', { name: 'Save Preferences' }).click();
-    await expect(page.getByRole('status')).toContainText('Preferences saved.');
+    await expect(page.locator('app-profile').getByRole('status')).toContainText('Preferences saved.');
     expect(updatedPreferences?.focusMinutes).toBe(120);
   });
 

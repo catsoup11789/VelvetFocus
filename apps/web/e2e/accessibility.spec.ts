@@ -17,6 +17,7 @@ const user = {
 };
 
 async function setup(page: Page): Promise<void> {
+  await page.route('**/api/auth/password-recovery', (route) => route.fulfill({ json: { available: true } }));
   await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
   await page.route('**/api/sessions**', (route) =>

@@ -18,6 +18,15 @@ describe('AuthService password recovery', () => {
 
   afterEach(() => http.verify());
 
+  it('checks password recovery availability', () => {
+    let available: boolean | undefined;
+    service.passwordRecoveryAvailability().subscribe((value) => { available = value.available; });
+    const request = http.expectOne('/api/auth/password-recovery');
+    expect(request.request.method).toBe('GET');
+    request.flush({ available: false });
+    expect(available).toBe(false);
+  });
+
   it('sends a reset-link request and returns the API response', () => {
     let response: { message: string } | undefined;
     service.requestPasswordReset('river@example.test').subscribe((value) => {
