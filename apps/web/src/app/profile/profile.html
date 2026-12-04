@@ -1,0 +1,278 @@
+<header class="profile-header">
+  <div class="profile-header__inner">
+    <a class="profile-brand" routerLink="/preferences">
+      <span class="profile-brand__mark" aria-hidden="true"></span>
+      <span>VelvetFocus</span>
+    </a>
+    <nav class="profile-nav" aria-label="Main navigation">
+      <span class="profile-nav__upcoming" aria-disabled="true">Focus</span>
+      <span class="profile-nav__upcoming" aria-disabled="true">Session history</span>
+      <span class="profile-nav__upcoming" aria-disabled="true">Stats</span>
+      <a class="profile-nav__desktop-active" routerLink="/preferences" aria-current="page">
+        Preferences
+      </a>
+      <a class="profile-nav__mobile-active" routerLink="/preferences" aria-current="page">
+        Profile
+      </a>
+    </nav>
+    <button class="profile-sign-out" type="button" aria-label="Sign out" (click)="signOut()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 17 17 7M8 7h9v9" />
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="profile-main">
+  <div class="profile-title">
+    <h1>Profile &amp; Preferences</h1>
+    <p>Your space, your rhythm. Make every session feel like you.</p>
+  </div>
+
+  <app-live-status [message]="statusMessage()" />
+
+  @if (loadError()) {
+    <section class="profile-error" role="alert" aria-labelledby="profile-error-title">
+      <h2 id="profile-error-title">Your profile didn’t load.</h2>
+      <p>{{ loadError() }}</p>
+      <button
+        class="profile-button profile-button--secondary"
+        type="button"
+        (click)="loadProfile()"
+      >
+        Try again
+      </button>
+    </section>
+  }
+
+  @if (loading() && !user()) {
+    <p class="profile-loading" role="status">Loading your profile and preferences…</p>
+  }
+
+  @if (user(); as profile) {
+    <div class="profile-panels">
+      <section class="profile-panel profile-account" aria-labelledby="profile-account-title">
+        <h2 id="profile-account-title">Account Info</h2>
+        <p>Your personal corner of VelvetFocus.</p>
+        <dl class="profile-account__details">
+          <div>
+            <dt>Username</dt>
+            <dd>{{ profile.username }}</dd>
+          </div>
+          <div>
+            <dt>Email address</dt>
+            <dd>{{ profile.email }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <form
+        class="profile-form"
+        [formGroup]="preferencesForm"
+        (ngSubmit)="savePreferences()"
+        novalidate
+      >
+        <section class="profile-panel" aria-labelledby="profile-timer-title">
+          <h2 id="profile-timer-title">Timer Durations</h2>
+          <p>Choose the default length of your focus sessions and breaks.</p>
+
+          <div class="profile-duration-grid">
+            <div class="profile-field">
+              <label for="profile-focus-minutes">Focus Minutes <span>(required)</span></label>
+              <div class="profile-number">
+                <input
+                  id="profile-focus-minutes"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="120"
+                  step="1"
+                  required
+                  formControlName="focusMinutes"
+                  [attr.aria-invalid]="showPreferenceError('focusMinutes')"
+                  [attr.aria-describedby]="
+                    showPreferenceError('focusMinutes')
+                      ? 'profile-focus-help profile-focus-error'
+                      : 'profile-focus-help'
+                  "
+                />
+                <span aria-hidden="true">min</span>
+              </div>
+              <p class="profile-help" id="profile-focus-help">1–120 minutes</p>
+              @if (showPreferenceError('focusMinutes')) {
+                <p class="profile-field__error" id="profile-focus-error">
+                  {{ preferenceError('focusMinutes', 120) }}
+                </p>
+              }
+            </div>
+
+            <div class="profile-field">
+              <label for="profile-short-break">Short Break Minutes <span>(required)</span></label>
+              <div class="profile-number">
+                <input
+                  id="profile-short-break"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="30"
+                  step="1"
+                  required
+                  formControlName="shortBreakMinutes"
+                  [attr.aria-invalid]="showPreferenceError('shortBreakMinutes')"
+                  [attr.aria-describedby]="
+                    showPreferenceError('shortBreakMinutes')
+                      ? 'profile-short-help profile-short-error'
+                      : 'profile-short-help'
+                  "
+                />
+                <span aria-hidden="true">min</span>
+              </div>
+              <p class="profile-help" id="profile-short-help">1–30 minutes</p>
+              @if (showPreferenceError('shortBreakMinutes')) {
+                <p class="profile-field__error" id="profile-short-error">
+                  {{ preferenceError('shortBreakMinutes', 30) }}
+                </p>
+              }
+            </div>
+
+            <div class="profile-field">
+              <label for="profile-long-break">Long Break Minutes <span>(required)</span></label>
+              <div class="profile-number">
+                <input
+                  id="profile-long-break"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="60"
+                  step="1"
+                  required
+                  formControlName="longBreakMinutes"
+                  [attr.aria-invalid]="showPreferenceError('longBreakMinutes')"
+                  [attr.aria-describedby]="
+                    showPreferenceError('longBreakMinutes')
+                      ? 'profile-long-help profile-long-error'
+                      : 'profile-long-help'
+                  "
+                />
+                <span aria-hidden="true">min</span>
+              </div>
+              <p class="profile-help" id="profile-long-help">1–60 minutes</p>
+              @if (showPreferenceError('longBreakMinutes')) {
+                <p class="profile-field__error" id="profile-long-error">
+                  {{ preferenceError('longBreakMinutes', 60) }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="profile-panel" aria-labelledby="profile-categories-title">
+          <h2 id="profile-categories-title">Categories</h2>
+          <p>
+            Use preset tags or add your own for any course or project. Your tags appear in the timer
+            and Stats.
+          </p>
+
+          <div class="profile-category-form" [formGroup]="categoryForm">
+            <div class="profile-field">
+              <label for="profile-new-category">New tag</label>
+              <input
+                id="profile-new-category"
+                type="text"
+                maxlength="30"
+                autocomplete="off"
+                placeholder="e.g. INF-656"
+                formControlName="categoryName"
+                [attr.aria-invalid]="showCategoryError()"
+                [attr.aria-describedby]="showCategoryError() ? 'profile-category-error' : null"
+                (keydown.enter)="onCategoryEnter($event)"
+              />
+              @if (showCategoryError()) {
+                <p class="profile-field__error" id="profile-category-error">
+                  {{ categoryError() }}
+                </p>
+              }
+            </div>
+            <button
+              class="profile-button"
+              type="button"
+              [disabled]="categoryRequestPending()"
+              (click)="addCategory()"
+            >
+              {{ addingCategory() ? 'Adding…' : 'Add Tag' }}
+            </button>
+          </div>
+
+          @if (categoryRequestError()) {
+            <p class="profile-request-error" role="alert">{{ categoryRequestError() }}</p>
+          }
+
+          @if (profile.categories.length === 0) {
+            <p class="profile-empty">
+              No saved categories yet. Add a tag above to organize your focus sessions.
+            </p>
+          } @else {
+            <ul class="profile-category-list" aria-label="Saved categories">
+              @for (category of profile.categories; track category) {
+                <li [class]="categoryChipClasses(category)">
+                  <span>{{ category }}</span>
+                  <button
+                    class="profile-category-chip__remove"
+                    type="button"
+                    #categoryRemoveButton
+                    [disabled]="categoryRequestPending()"
+                    [attr.aria-label]="'Remove ' + category + ' category'"
+                    (click)="removeCategory(category)"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="profile-panel" aria-labelledby="profile-audio-title">
+          <h2 id="profile-audio-title">Lo-Fi Audio Defaults</h2>
+          <p>Set the soundtrack and when it joins you.</p>
+
+          <div class="profile-field">
+            <label for="profile-track">Default track</label>
+            <select id="profile-track" formControlName="selectedTrack">
+              <option value="midnight-study">Midnight study · Lo-fi beats</option>
+            </select>
+          </div>
+
+          <fieldset class="profile-audio-mode">
+            <legend>Playback behavior</legend>
+            <label>
+              <input type="radio" value="focus" formControlName="audioMode" />
+              <span>Play During Focus</span>
+            </label>
+            <label>
+              <input type="radio" value="break" formControlName="audioMode" />
+              <span>Play During Breaks</span>
+            </label>
+            <label>
+              <input type="radio" value="mute" formControlName="audioMode" />
+              <span>Muted</span>
+            </label>
+          </fieldset>
+        </section>
+
+        @if (saveError()) {
+          <p class="profile-request-error" role="alert">{{ saveError() }}</p>
+        }
+
+        <div class="profile-save-row">
+          <p>
+            Your preferences are saved to your account and follow you across devices and sessions.
+          </p>
+          <button class="profile-button" type="submit" [disabled]="savingPreferences()">
+            {{ savingPreferences() ? 'Saving…' : 'Save Preferences' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+</main>

@@ -1,9 +1,10 @@
-import assert from 'node:assert/strict';
+import * as assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
-import { app } from '../src/app.js';
+import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 
+const app = createApp('test-jwt-secret-with-at-least-32-characters');
 let server: ReturnType<typeof app.listen>;
 let baseUrl: string;
 
@@ -78,7 +79,56 @@ test('request bodies exceeding the configured limit receive a clear error', asyn
 
 test('API configuration rejects a missing MongoDB URI', () => {
   assert.throws(
-    () => readConfig({ API_PORT: '3000' }),
+    () =>
+      readConfig({
+        API_PORT: '3000',
+        AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+      }),
     /MONGODB_URI must be set/,
   );
+});
+
+test('password recovery stays disabled until an SMTP password is configured', () => {
+  const config = readConfig({
+    API_PORT: '3000',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/velvetfocus',
+    AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+  });
+
+  assert.equal(config.smtp, null);
+  assert.equal(config.webAppOrigin, 'http://localhost:4200');
+});
+
+test('SMTP requires an explicit host and user when a password is configured', () => {
+  assert.throws(
+    () => readConfig({
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/velvetfocus',
+      AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+      SMTP_PASSWORD: 'local-test-password',
+    }),
+    /SMTP_HOST and SMTP_USER must be set/,
+  );
+});
+
+test('API configuration reads the supplied SMTP settings', () => {
+  const config = readConfig({
+    API_PORT: '3000',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/velvetfocus',
+    AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+    SMTP_HOST: 'smtp.example.test',
+    SMTP_PORT: '465',
+    SMTP_SECURE: 'true',
+    SMTP_USER: 'sender@example.test',
+    SMTP_PASSWORD: 'local-test-password',
+    SMTP_FROM: 'sender@example.test',
+  });
+
+  assert.deepEqual(config.smtp, {
+    host: 'smtp.example.test',
+    port: 465,
+    secure: true,
+    user: 'sender@example.test',
+    password: 'local-test-password',
+    from: 'sender@example.test',
+  });
 });

@@ -1,0 +1,238 @@
+<header class="auth-header">
+  <div class="auth-header__inner">
+    <a class="auth-brand" routerLink="/auth/login">
+      <span class="auth-brand__mark" aria-hidden="true"></span>
+      <span>VelvetFocus</span>
+    </a>
+    <p class="auth-header__tagline">A little focus. A softer pace.</p>
+  </div>
+</header>
+
+<main class="auth-main">
+  <p class="auth-kicker">Your cozy corner of the internet</p>
+
+  <section class="auth-card" aria-labelledby="auth-heading">
+    <span class="auth-card__mark" aria-hidden="true"></span>
+    <app-live-status [message]="statusMessage()" />
+
+    @if (mode() === 'reset-sent') {
+      <h1 id="auth-heading" class="auth-heading">Check your inbox</h1>
+      <p class="auth-subheading">If there’s an account for that email, we’ll send a reset link.</p>
+      <p class="auth-reset-copy">
+        Check your inbox and spam folder. If nothing arrives, you can try again.
+      </p>
+      <a class="auth-primary auth-primary--link" routerLink="/auth/login">Back to login</a>
+      <a class="auth-secondary" routerLink="/auth/forgot-password">Use a different email</a>
+    } @else if (mode() === 'reset-complete') {
+      <h1 id="auth-heading" class="auth-heading">Password updated</h1>
+      <p class="auth-subheading">Your password has been reset. Sign in with your new password.</p>
+      <a class="auth-primary auth-primary--link" routerLink="/auth/login">Back to login</a>
+    } @else {
+      <h1 id="auth-heading" class="auth-heading">
+        @switch (mode()) {
+          @case ('signup') {
+            Find your focus
+          }
+          @case ('forgot-password') {
+            Forgot your password?
+          }
+          @case ('reset-password') {
+            Choose a new password
+          }
+          @default {
+            Welcome to VelvetFocus
+          }
+        }
+      </h1>
+      <p class="auth-subheading">
+        @switch (mode()) {
+          @case ('signup') {
+            Create an account. Make yourself at home.
+          }
+          @case ('forgot-password') {
+            No worries. Let’s get you back to your cozy corner.
+          }
+          @case ('reset-password') {
+            Choose a new password for your account.
+          }
+          @default {
+            Settle in. Your next focus session starts here.
+          }
+        }
+      </p>
+
+      @if (requestError()) {
+        <p class="auth-request-error" role="alert">{{ requestError() }}</p>
+      }
+
+      @if (mode() === 'login' || mode() === 'signup') {
+        <nav class="auth-switch" aria-label="Account access">
+          <a
+            routerLink="/auth/login"
+            [attr.aria-current]="mode() === 'login' ? 'page' : null"
+            [class.auth-switch__option--active]="mode() === 'login'"
+          >
+            Login
+          </a>
+          <a
+            routerLink="/auth/signup"
+            [attr.aria-current]="mode() === 'signup' ? 'page' : null"
+            [class.auth-switch__option--active]="mode() === 'signup'"
+          >
+            Sign Up
+          </a>
+        </nav>
+      }
+
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" autocomplete="on" novalidate>
+        @if (mode() !== 'reset-password') {
+          <div class="auth-field">
+            <label for="auth-email">Email address</label>
+            <input
+              id="auth-email"
+              name="username"
+              type="email"
+              inputmode="email"
+              autocomplete="username"
+              formControlName="email"
+              required
+              [attr.aria-invalid]="showEmailError()"
+              [attr.aria-describedby]="showEmailError() ? 'auth-email-error' : null"
+            />
+            @if (showEmailError()) {
+              <p class="auth-field__error" id="auth-email-error">
+                {{ emailError() }}
+              </p>
+            }
+          </div>
+        }
+
+        @if (mode() === 'login' || mode() === 'signup' || mode() === 'reset-password') {
+          <div class="auth-field">
+            <div class="auth-field__label-row">
+              <label for="auth-password">
+                {{ mode() === 'reset-password' ? 'New password' : 'Password' }}
+              </label>
+              @if (mode() === 'login') {
+                <a class="auth-inline-link" routerLink="/auth/forgot-password">
+                  Forgot password?
+                </a>
+              }
+            </div>
+            <div class="auth-password">
+              <input
+                id="auth-password"
+                [attr.name]="mode() === 'reset-password' ? 'new-password' : 'password'"
+                [type]="showPassword() ? 'text' : 'password'"
+                [attr.autocomplete]="
+                  mode() === 'signup' || mode() === 'reset-password'
+                    ? 'new-password'
+                    : 'current-password'
+                "
+                formControlName="password"
+                required
+                [attr.aria-invalid]="showPasswordError()"
+                [attr.aria-describedby]="showPasswordError() ? 'auth-password-error' : null"
+              />
+              <button
+                class="auth-password__toggle"
+                type="button"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                [attr.aria-pressed]="showPassword()"
+                (click)="togglePassword()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.8" />
+                </svg>
+              </button>
+            </div>
+            @if (showPasswordError()) {
+              <p class="auth-field__error" id="auth-password-error">
+                {{ passwordError() }}
+              </p>
+            }
+          </div>
+        }
+
+        @if (mode() === 'reset-password') {
+          <div class="auth-field">
+            <label for="auth-confirm-password">Confirm new password</label>
+            <div class="auth-password">
+              <input
+                id="auth-confirm-password"
+                name="confirm-password"
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                autocomplete="new-password"
+                formControlName="confirmPassword"
+                required
+                [attr.aria-invalid]="showConfirmPasswordError()"
+                [attr.aria-describedby]="
+                  showConfirmPasswordError() ? 'auth-confirm-password-error' : null
+                "
+              />
+              <button
+                class="auth-password__toggle"
+                type="button"
+                [attr.aria-label]="
+                  showConfirmPassword()
+                    ? 'Hide confirmation password'
+                    : 'Show confirmation password'
+                "
+                [attr.aria-pressed]="showConfirmPassword()"
+                (click)="toggleConfirmPassword()"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.8" />
+                </svg>
+              </button>
+            </div>
+            @if (showConfirmPasswordError()) {
+              <p class="auth-field__error" id="auth-confirm-password-error">
+                {{ confirmPasswordError() }}
+              </p>
+            }
+          </div>
+        }
+
+        @if (mode() === 'login') {
+          <p class="auth-demo-note">Your sessions, playlists, and preferences. All yours.</p>
+        }
+
+        <button class="auth-primary" type="submit" [disabled]="pending()">
+          @if (pending()) {
+            Please wait…
+          } @else {
+            @switch (mode()) {
+              @case ('signup') {
+                Create account
+              }
+              @case ('forgot-password') {
+                Send reset link
+              }
+              @case ('reset-password') {
+                Reset password
+              }
+              @default {
+                Login
+              }
+            }
+          }
+        </button>
+      </form>
+
+      @if (mode() === 'login') {
+        <a class="auth-secondary" routerLink="/auth/signup">New here? Create an account</a>
+      } @else if (mode() === 'signup') {
+        <a class="auth-secondary" routerLink="/auth/login">Already have an account? Log in</a>
+      } @else if (mode() === 'forgot-password' || mode() === 'reset-password') {
+        <a class="auth-secondary" routerLink="/auth/login">Back to login</a>
+      }
+
+      <p class="auth-card__footer">Your sessions, playlists, and preferences. All yours.</p>
+    }
+  </section>
+
+  <p class="auth-page-footer">Less noise. More flow.</p>
+</main>

@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import mongoose from 'mongoose';
 
 export class ApiError extends Error {
   constructor(
@@ -58,6 +59,26 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
+  if (error instanceof mongoose.Error.ValidationError) {
+    response.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Please check the submitted information and try again.',
+      },
+    });
+    return;
+  }
+
+  if (isDuplicateKeyError(error)) {
+    response.status(409).json({
+      error: {
+        code: 'DUPLICATE_VALUE',
+        message: 'An account with that email address already exists.',
+      },
+    });
+    return;
+  }
+
   console.error('Unhandled API error:', error);
   response.status(500).json({
     error: {
@@ -85,5 +106,15 @@ function isPayloadTooLargeError(
     error instanceof Error &&
     'type' in error &&
     error.type === 'entity.too.large'
+  );
+}
+
+function isDuplicateKeyError(
+  error: unknown,
+): error is Error & { code: number } {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 11000
   );
 }

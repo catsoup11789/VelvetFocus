@@ -1,3 +1,51 @@
 import { Routes } from '@angular/router';
+import { AuthComponent } from './auth/auth.component';
+import { authGuard } from './core/auth/auth.guard';
+import { ProfileComponent } from './profile/profile.component';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  {
+    path: 'auth/login',
+    component: AuthComponent,
+    data: { mode: 'login' },
+    title: 'Sign in | VelvetFocus',
+  },
+  {
+    path: 'auth/signup',
+    component: AuthComponent,
+    data: { mode: 'signup' },
+    title: 'Create account | VelvetFocus',
+  },
+  {
+    path: 'auth/forgot-password',
+    component: AuthComponent,
+    data: { mode: 'forgot-password' },
+    title: 'Reset password | VelvetFocus',
+  },
+  {
+    path: 'auth/reset-sent',
+    component: AuthComponent,
+    data: { mode: 'reset-sent' },
+    title: 'Password reset | VelvetFocus',
+  },
+  {
+    path: 'auth/reset-password',
+    component: AuthComponent,
+    data: { mode: 'reset-password' },
+    title: 'Choose a new password | VelvetFocus',
+  },
+  {
+    path: 'auth/reset-complete',
+    component: AuthComponent,
+    data: { mode: 'reset-complete' },
+    title: 'Password updated | VelvetFocus',
+  },
+  {
+    path: 'preferences',
+    canActivate: [authGuard],
+    component: ProfileComponent,
+    title: 'Profile & Preferences | VelvetFocus',
+  },
+  { path: '**', redirectTo: 'auth/login' },
+];
