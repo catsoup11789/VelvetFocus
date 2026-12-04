@@ -21,6 +21,9 @@ lib-cov
 # Coverage directory used by tools like istanbul
 coverage
 *.lcov
+test-results/
+playwright-report/
+.data/
 
 # nyc test coverage
 .nyc_output
@@ -155,3 +158,8 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+## JetBrains
+.idea/
+docs/
+.run/
