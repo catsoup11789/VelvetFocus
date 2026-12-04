@@ -1,0 +1,52 @@
+:root {
+  --font-family-base: Helvetica, Arial, sans-serif;
+
+  --breakpoint-phone-max: 719px;
+  --breakpoint-tablet-max: 999px;
+  --breakpoint-wide: 1100px;
+
+  --target-size-min: 24px;
+  --target-size-touch: 44px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-canvas: Canvas;
+  --color-surface: Canvas;
+  --color-surface-raised: ButtonFace;
+  --color-field: Field;
+  --color-text: CanvasText;
+  --color-muted: CanvasText;
+  --color-border: ButtonBorder;
+  --color-field-border: ButtonBorder;
+  --color-focus: Highlight;
+  --color-accent: LinkText;
+  --color-accent-text: Canvas;
+  --color-error: Mark;
+  --color-category-coding: LinkText;
+  --color-category-homework: ActiveText;
+  --color-category-reading: VisitedText;
+  --color-category-custom: MarkText;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-canvas: #140E24;
+  --color-surface: #2A233C;
+  --color-surface-raised: #382C46;
+  --color-field: #1D162B;
+  --color-text: #F6F0E6;
+  --color-muted: #AAA3B7;
+  --color-border: #766F83;
+  --color-field-border: #6B647A;
+  --color-focus: #F0C19A;
+  --color-accent: #F0C19A;
+  --color-accent-text: #140E24;
+  --color-error: #B78D95;
+  --color-category-coding: #A799D3;
+  --color-category-homework: #E8B6AB;
+  --color-category-reading: #C4D4C9;
+  --color-category-custom: #F0C19A;
+}
