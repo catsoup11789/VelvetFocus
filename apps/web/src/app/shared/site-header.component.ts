@@ -20,7 +20,7 @@ import { AuthService } from '../core/auth/auth.service';
             <span class="site-nav__desktop">Session history</span
             ><span class="site-nav__mobile">History</span>
           </a>
-          <span aria-disabled="true">Stats</span>
+          <a routerLink="/stats" [attr.aria-current]="active() === 'stats' ? 'page' : null">Stats</a>
           <a
             routerLink="/preferences"
             [attr.aria-current]="active() === 'preferences' ? 'page' : null"
@@ -37,7 +37,7 @@ import { AuthService } from '../core/auth/auth.service';
   `,
 })
 export class SiteHeaderComponent {
-  readonly active = input.required<'focus' | 'history' | 'preferences'>();
+  readonly active = input.required<'focus' | 'history' | 'stats' | 'preferences'>();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 

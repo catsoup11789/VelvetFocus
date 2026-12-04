@@ -64,4 +64,6 @@ The Focus page uses your saved timer and audio preferences. Completed focus sess
 
 The audio player currently uses a temporary original loop in `apps/web/public/audio/placeholder.wav`. Replace it with a properly licensed WAV file at the same path when your audio is ready; change the track label in `apps/web/src/app/focus/focus.html` as needed. The placeholder can be regenerated with `python3 tools/generate-placeholder-audio.py`.
 
+The Stats page counts both manually entered and timer-completed sessions, grouped into local calendar weeks (Monday through Sunday). Select this week, last week, or any other week. The streak counts consecutive local days with sessions, ending on the selected week's last day or the preceding day; for the current week it is anchored to today or yesterday. It can extend beyond the selected week.
+
 See [the design reference notes](docs/design-reference.md) before implementing any screen. The desktop and mobile Figma prototypes are the required visual source of truth.

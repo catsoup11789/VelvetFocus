@@ -1,0 +1,146 @@
+<app-site-header active="stats" />
+<main class="stats-main">
+  <div class="stats-heading">
+    <div>
+      <h1>Little sessions. Lasting habits.</h1>
+      <p>See where your time went, and find your rhythm.</p>
+    </div>
+    <form class="stats-filter" [formGroup]="filters" aria-label="Select stats week">
+      <label for="stats-range">Week</label>
+      <select id="stats-range" formControlName="range">
+        <option value="this">This week</option>
+        <option value="last">Last week</option>
+        <option value="custom">Choose a week</option>
+      </select>
+      @if (filters.controls.range.value === 'custom') {
+        <label for="stats-week">Choose a week</label>
+        <input id="stats-week" type="week" formControlName="week" />
+      }
+    </form>
+  </div>
+  @if (selectingWeek()) {
+    <p role="status">Choose a week to see your stats.</p>
+  }
+  @if (loading()) {
+    <p role="status">Loading your stats…</p>
+  }
+  @if (error()) {
+    <section class="stats-panel" role="alert">
+      <h2>Stats didn’t load.</h2>
+      <p>{{ error() }}</p>
+      <button type="button" class="stats-button" (click)="reload()">Try again</button>
+    </section>
+  }
+  @if (summary(); as result) {
+    <p class="stats-date">{{ start() | date: 'MMM d' }} – {{ lastDay() | date: 'MMM d, y' }}</p>
+    <div class="stats-metrics">
+      <section class="stats-panel stats-metric stats-metric--hours">
+        <h2>Total hours focused</h2>
+        <strong>{{ hours(result.totalMinutes) }}</strong>
+        <p>
+          {{ result.sessionCount }} completed
+          {{ result.sessionCount === 1 ? 'session' : 'sessions' }}
+        </p>
+      </section>
+      <section class="stats-panel stats-metric stats-metric--streak">
+        <h2>Current day streak</h2>
+        <strong>{{ result.streak }} {{ result.streak === 1 ? 'day' : 'days' }}</strong>
+        <p>As of {{ result.streakAsOf }} · active that day or the previous day</p>
+      </section>
+      <section class="stats-panel stats-metric stats-metric--category">
+        <h2>Top category</h2>
+        @if (result.categories[0]; as top) {
+          <strong>{{ top.name }}</strong>
+          <p>
+            {{ duration(top.minutes) }} · {{ percent(top.minutes, result.totalMinutes) }}% of your
+            focus time
+          </p>
+        } @else {
+          <strong>—</strong>
+          <p>No sessions this week</p>
+        }
+      </section>
+    </div>
+    <div class="stats-charts">
+      <section class="stats-panel chart-panel" aria-labelledby="daily-title">
+        <h2 id="daily-title">Your week in focus</h2>
+        <p>Daily study minutes · {{ start() | date: 'MMM d' }}–{{ lastDay() | date: 'MMM d' }}</p>
+        @if (result.sessionCount) {
+          <div class="bar-chart" aria-hidden="true">
+            @for (day of days(); track day.date) {
+              <div class="bar-column">
+                <span>{{ day.minutes }}</span>
+                <div class="bar" [style.height.%]="(day.minutes / maxMinutes()) * 100"></div>
+                <small>{{ day.date | date: 'EEE d' }}</small>
+              </div>
+            }
+          </div>
+          <ul class="chart-details" aria-label="Daily focus minutes">
+            @for (day of days(); track day.date) {
+              <li>{{ day.date | date: 'EEEE, MMM d' }}: {{ day.minutes }} minutes</li>
+            }
+          </ul>
+          <p>{{ result.totalMinutes }} minutes of steady progress this week</p>
+        } @else {
+          <p class="stats-empty">No sessions in this week yet.</p>
+        }
+      </section>
+      <section class="stats-panel chart-panel" aria-labelledby="category-title">
+        <h2 id="category-title">What you made time for</h2>
+        <p>Hours focused · preset + custom tags</p>
+        @if (result.sessionCount) {
+          <div class="donut-wrap" aria-hidden="true">
+            <svg viewBox="0 0 42 42" class="donut">
+              @for (category of result.categories; track category.name; let i = $index) {
+                <circle
+                  cx="21"
+                  cy="21"
+                  r="15.9155"
+                  fill="none"
+                  stroke-width="4"
+                  [attr.class]="'chart-' + color(i)"
+                  [attr.stroke-dasharray]="
+                    (category.minutes / result.totalMinutes) * 100 +
+                    ' ' +
+                    (100 - (category.minutes / result.totalMinutes) * 100)
+                  "
+                  [attr.stroke-dashoffset]="offset(i, result.categories, result.totalMinutes)"
+                />
+              }
+            </svg>
+            <div>
+              <strong>{{ hours(result.totalMinutes) }}</strong
+              ><span>total hours</span>
+            </div>
+          </div>
+          <ul class="category-list">
+            @for (category of result.categories; track category.name; let i = $index) {
+              <li>
+                <span [class]="'dot chart-' + color(i)" aria-hidden="true"></span
+                ><span>{{ category.name }}</span
+                ><span>{{ duration(category.minutes) }}</span
+                ><span>{{ percent(category.minutes, result.totalMinutes) }}%</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="stats-empty">Add or complete a session to see your category breakdown.</p>
+        }
+      </section>
+    </div>
+    <section class="stats-panel stats-conclusion">
+      <div>
+        <h2>A rhythm worth keeping.</h2>
+        @if (result.sessionCount) {
+          <p>
+            Your most focused day was {{ topDay().date | date: 'EEEE' }}:
+            {{ topDay().minutes }} minutes, one session at a time.
+          </p>
+        } @else {
+          <p>Every session is a step toward your next rhythm.</p>
+        }
+      </div>
+      <a routerLink="/focus">Back to focus →</a>
+    </section>
+  }
+</main>

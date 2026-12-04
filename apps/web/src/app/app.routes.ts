@@ -4,6 +4,7 @@ import { authGuard } from './core/auth/auth.guard';
 import { ProfileComponent } from './profile/profile.component';
 import { HistoryComponent } from './history/history.component';
 import { FocusComponent } from './focus/focus.component';
+import { StatsComponent } from './stats/stats.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
@@ -48,6 +49,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     component: FocusComponent,
     title: 'Focus | VelvetFocus',
+  },
+  {
+    path: 'stats',
+    canActivate: [authGuard],
+    component: StatsComponent,
+    title: 'Focus stats | VelvetFocus',
   },
   {
     path: 'history',
