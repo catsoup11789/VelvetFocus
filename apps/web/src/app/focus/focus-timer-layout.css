@@ -1,0 +1,74 @@
+.timer-cycle p {
+  margin: 0;
+  line-height: 1.4;
+}
+.timer-cycle__steps {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.timer-cycle__steps span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid var(--color-muted);
+  border-radius: 50%;
+}
+.timer-cycle__steps .timer-cycle__step--completed {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+.timer-cycle__steps .timer-cycle__step--current {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+.timer-cycle .timer-cycle__hint {
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+}
+.audio-panel .audio-error {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-error);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+@media (min-width: 1000px) {
+  .timer-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .timer-panel > .segmented {
+    width: 100%;
+    flex: none;
+  }
+  .timer-stage {
+    display: flex;
+    flex: 1 1 15rem;
+    min-height: 15rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem;
+    container-type: size;
+  }
+  .timer-circle {
+    width: min(20rem, 100cqh, 100cqw);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0;
+    border-width: clamp(0.35rem, 1.8cqh, 0.55rem);
+  }
+  .timer-circle::before {
+    inset: clamp(-1.25rem, -4cqh, -0.8rem);
+    border-width: clamp(0.45rem, 2.2cqh, 0.7rem);
+  }
+  .timer-time {
+    font-size: clamp(3.5rem, 20cqh, 5rem);
+  }
+}

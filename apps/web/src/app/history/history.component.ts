@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { debounceTime, finalize, forkJoin, Subject, switchMap, catchError, of } from 'rxjs';
+import { debounceTime, finalize, forkJoin, Subject, switchMap, catchError, of, tap } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import {
@@ -11,25 +11,47 @@ import {
   type SessionPage,
   type SessionRecord,
 } from '../core/sessions/session.service';
-import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SelectComponent } from '../shared/select.component';
+import { DateTimeComponent, parseDate } from '../shared/date-time.component';
+import { ConfirmationService } from '../shared/confirmation.service';
 
 @Component({
   selector: 'app-history',
-  imports: [DatePipe, ReactiveFormsModule, SiteHeaderComponent],
+  imports: [DatePipe, ReactiveFormsModule, SelectComponent, DateTimeComponent],
   templateUrl: './history.html',
-  styleUrl: './history.css',
+  styleUrls: ['./history.css', './history-filters.css'],
 })
 export class HistoryComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly sessions = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmations = inject(ConfirmationService);
   private readonly reloads = new Subject<void>();
+  private filterVersion = 0;
   readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('editor');
+  readonly dateTime = viewChild(DateTimeComponent);
   private opener: HTMLElement | null = null;
   readonly page = signal<SessionPage | null>(null);
   readonly categories = signal<string[]>([]);
+  readonly categoryOptions = computed(() => {
+    const categories = this.categories();
+    const current = this.editing()?.category;
+    return ['General', ...categories.filter((category) => category !== 'General'),
+      ...(current && current !== 'General' && !categories.includes(current) ? [current] : [])]
+      .map((value) => ({ value, label: value }));
+  });
+  readonly filterCategories = computed(() => [
+    { value: '', label: 'All categories' },
+    ...this.categoryOptions().filter((option) => option.value === 'General' || this.categories().includes(option.value)),
+  ]);
+  readonly rangeOptions = [
+    { value: 'all', label: 'All dates' }, { value: 'week', label: 'This week' },
+    { value: 'last-week', label: 'Last week' }, { value: 'custom', label: 'Choose dates' },
+  ];
   readonly loading = signal(false);
+  readonly mobileFiltersOpen = signal(false);
+  readonly resultsStale = signal(false);
   readonly loadError = signal('');
   readonly actionError = signal('');
   readonly status = signal('');
@@ -56,12 +78,27 @@ export class HistoryComponent {
   });
 
   constructor() {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (this.dialog()?.nativeElement.open && (this.form.dirty || this.saving())) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', warn));
     this.reloads
       .pipe(
         switchMap(() => {
           this.loading.set(true);
           this.loadError.set('');
+          const filterVersion = this.filterVersion;
           const values = this.filters.getRawValue();
+          if (values.range === 'custom' &&
+              ((values.from && !parseDate(values.from)) || (values.to && !parseDate(values.to)))) {
+            this.loading.set(false);
+            this.loadError.set('Enter valid dates, like Dec 4, 2026, to filter sessions.');
+            return of(null);
+          }
           if (values.range === 'custom' && values.from && values.to && values.from > values.to) {
             this.loading.set(false);
             this.loadError.set('The end date must be on or after the start date.');
@@ -77,6 +114,7 @@ export class HistoryComponent {
               to: dates.to,
               page: this.pageNumber(),
             }),
+            filterVersion: of(filterVersion),
           }).pipe(
             catchError((error: unknown) => {
               this.loadError.set(
@@ -100,9 +138,13 @@ export class HistoryComponent {
           return;
         }
         this.page.set(result.page);
+        this.resultsStale.set(result.filterVersion !== this.filterVersion);
       });
     this.filters.valueChanges
-      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .pipe(tap(() => {
+        this.filterVersion++;
+        this.resultsStale.set(true);
+      }), debounceTime(300), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.pageNumber.set(1);
         this.reload();
@@ -113,7 +155,11 @@ export class HistoryComponent {
   reload(): void {
     this.reloads.next();
   }
+  validFilterDate(value: string): boolean {
+    return !!parseDate(value);
+  }
   changePage(page: number): void {
+    if (this.loading() || page === this.pageNumber() || page < 1 || page > this.totalPages()) return;
     this.pageNumber.set(page);
     this.reload();
   }
@@ -123,10 +169,30 @@ export class HistoryComponent {
   }
   clearFilters(): void {
     this.filters.reset({ q: '', category: '', range: 'all', from: '', to: '' });
+    document.getElementById('history-search')?.focus();
   }
   totalPages(): number {
     const page = this.page();
     return page ? Math.max(1, Math.ceil(page.total / page.limit)) : 1;
+  }
+  typeofPage(value: number | 'start-gap' | 'end-gap'): value is number {
+    return typeof value === 'number';
+  }
+  pageLinks(): (number | 'start-gap' | 'end-gap')[] {
+    const total = this.totalPages();
+    const current = this.page()?.page ?? 1;
+    const pages = [...new Set([1, total, current - 1, current, current + 1])]
+      .filter((page) => page >= 1 && page <= total)
+      .sort((a, b) => a - b);
+    const links: (number | 'start-gap' | 'end-gap')[] = [];
+    for (const page of pages) {
+      const previous = links.at(-1);
+      if (typeof previous === 'number' && page - previous === 2) links.push(previous + 1);
+      else if (typeof previous === 'number' && page - previous > 2)
+        links.push(previous === 1 ? 'start-gap' : 'end-gap');
+      links.push(page);
+    }
+    return links;
   }
   duration(minutes: number): string {
     const hours = Math.floor(minutes / 60);
@@ -160,6 +226,23 @@ export class HistoryComponent {
   onDialogCancel(event: Event): void {
     if (this.saving()) event.preventDefault();
   }
+  onDialogKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const dialog = this.dialog()?.nativeElement;
+    if (!dialog) return;
+    const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+      'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"])',
+    )).filter((control) => control.getClientRects().length > 0);
+    const first = controls[0];
+    const last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first && last) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last && first) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   onDialogClose(): void {
     this.opener?.focus();
   }
@@ -179,6 +262,18 @@ export class HistoryComponent {
     if (Number.isNaN(date.getTime())) this.form.controls.completedAt.setErrors({ invalid: true });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      const fields = [
+        ['taskName', 'history-task'],
+        ['category', 'history-session-category'],
+        ['durationMinutes', 'history-duration'],
+        ['completedAt', 'history-date'],
+        ['notes', 'history-notes'],
+      ] as const;
+      const invalid = fields.find(([name]) => this.form.controls[name].invalid);
+      if (invalid) {
+        if (invalid[0] === 'completedAt') this.dateTime()?.focusInvalid();
+        else document.getElementById(invalid[1])?.focus();
+      }
       return;
     }
     const current = this.editing();
@@ -216,9 +311,13 @@ export class HistoryComponent {
       });
   }
 
-  remove(session: SessionRecord): void {
-    if (!window.confirm(`Delete “${session.taskName}”? This permanently removes the session.`))
-      return;
+  async remove(session: SessionRecord): Promise<void> {
+    const confirmed = await this.confirmations.confirm({
+      title: 'Delete session?',
+      message: `“${session.taskName}” will be permanently removed.`,
+      confirmLabel: 'Delete session',
+    });
+    if (!confirmed || this.destroyRef.destroyed) return;
     this.actionError.set('');
     this.status.set('Deleting session…');
     this.sessions
@@ -247,14 +346,17 @@ function localDateTime(date: Date): string {
   return local.toISOString().slice(0, 16);
 }
 function nextDay(value: string): string {
-  const date = new Date(`${value}T00:00:00`);
+  const date = parseDate(value)!;
+  date.setHours(0, 0, 0, 0);
   date.setDate(date.getDate() + 1);
   return date.toISOString();
 }
 function dateRange(range: string, from: string, to: string): { from: string; to: string } {
   if (range === 'custom') {
+    const start = from ? parseDate(from) : null;
+    start?.setHours(0, 0, 0, 0);
     return {
-      from: from ? new Date(`${from}T00:00:00`).toISOString() : '',
+      from: start ? start.toISOString() : '',
       to: to ? nextDay(to) : '',
     };
   }

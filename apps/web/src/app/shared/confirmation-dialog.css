@@ -1,0 +1,54 @@
+.confirmation-dialog {
+  width: min(100% - 2rem, 27rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--color-dialog-border, var(--color-border));
+  border-radius: 1rem;
+  background: var(--color-dialog-surface, var(--color-surface));
+  color: var(--color-text);
+  box-shadow: 0 0.75rem 2rem #0004;
+}
+.confirmation-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-canvas) 75%, transparent);
+}
+.confirmation-dialog[open] {
+  animation: confirmation-open 180ms ease-out;
+}
+@keyframes confirmation-open {
+  from { box-shadow: 0 0 0 transparent; }
+  to { box-shadow: 0 0.75rem 2rem #0004; }
+}
+.confirmation-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.confirmation-dialog p {
+  margin: 0.75rem 0 0;
+  color: var(--color-muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.confirmation-actions button {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirmation-actions .confirmation-confirm {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}

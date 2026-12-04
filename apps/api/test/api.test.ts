@@ -88,6 +88,19 @@ test('API configuration rejects a missing MongoDB URI', () => {
   );
 });
 
+test('production requires a non-example secret and an explicit HTTPS web origin', () => {
+  const config = {
+    NODE_ENV: 'production',
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/velvetfocus',
+    AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+    WEB_APP_ORIGIN: 'https://app.example.test',
+  };
+  assert.throws(() => readConfig({ ...config, AUTH_JWT_SECRET: 'replace-this-with-a-random-secret-at-least-32-characters' }), /example value/);
+  assert.throws(() => readConfig({ ...config, WEB_APP_ORIGIN: undefined }), /explicit HTTPS/);
+  assert.throws(() => readConfig({ ...config, WEB_APP_ORIGIN: 'http://example.test' }), /explicit HTTPS/);
+  assert.equal(readConfig(config).webAppOrigin, 'https://app.example.test');
+});
+
 test('password recovery stays disabled until an SMTP password is configured', () => {
   const config = readConfig({
     API_PORT: '3000',

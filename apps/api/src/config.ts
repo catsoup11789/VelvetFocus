@@ -30,8 +30,20 @@ export function readConfig(environment: NodeJS.ProcessEnv): AppConfig {
   if (!jwtSecret || jwtSecret.length < 32) {
     throw new Error('AUTH_JWT_SECRET must contain at least 32 characters.');
   }
+  if (
+    environment['NODE_ENV'] === 'production' &&
+    jwtSecret === 'replace-this-with-a-random-secret-at-least-32-characters'
+  ) {
+    throw new Error('AUTH_JWT_SECRET must not use the example value in production.');
+  }
 
   const webAppOrigin = readWebAppOrigin(environment['WEB_APP_ORIGIN']);
+  if (
+    environment['NODE_ENV'] === 'production' &&
+    (!environment['WEB_APP_ORIGIN']?.trim() || !webAppOrigin.startsWith('https://'))
+  ) {
+    throw new Error('WEB_APP_ORIGIN must be an explicit HTTPS origin in production.');
+  }
   const smtpPassword = environment['SMTP_PASSWORD'];
   const smtp = smtpPassword?.trim()
     ? readSmtpConfig(environment, smtpPassword)

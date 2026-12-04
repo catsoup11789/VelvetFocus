@@ -1,38 +1,47 @@
 import { DatePipe } from '@angular/common';
 import {
   Component,
+  afterNextRender,
   DestroyRef,
-  ElementRef,
+  Injector,
   computed,
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
-import type { AudioMode, UserSummary } from '../core/auth/user.types';
+import type { UserSummary } from '../core/auth/user.types';
 import { FocusTimerService, type TimerMode } from '../core/focus/focus-timer.service';
+import { FocusAudioService } from '../core/focus/focus-audio.service';
+import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
 import { SessionService, type SessionPage } from '../core/sessions/session.service';
-import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SelectComponent } from '../shared/select.component';
+import { ConfirmationService } from '../shared/confirmation.service';
+
+const ADD_CATEGORY = '__velvetfocus_add_new_category_option__';
 
 @Component({
   selector: 'app-focus',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, SiteHeaderComponent],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, SelectComponent],
   templateUrl: './focus.html',
-  styleUrl: './focus.css',
+  styleUrls: ['./focus.css', './focus-segmented.css', './focus-timer-layout.css'],
 })
 export class FocusComponent {
   private readonly auth = inject(AuthService);
   private readonly sessions = inject(SessionService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmations = inject(ConfirmationService);
+  private readonly injector = inject(Injector);
+  private selectedCategory = 'General';
   readonly timer = inject(FocusTimerService);
-  readonly audio = viewChild<ElementRef<HTMLAudioElement>>('audio');
+  readonly alerts = inject(CompletionAlertsService);
+  readonly audio = inject(FocusAudioService);
   readonly user = signal<UserSummary | null>(null);
   readonly today = signal<SessionPage | null>(null);
   readonly loading = signal(true);
@@ -40,43 +49,41 @@ export class FocusComponent {
   readonly todayError = signal('');
   readonly categoryError = signal('');
   readonly addingCategory = signal(false);
+  readonly creatingCategory = signal(false);
   readonly submitted = signal(false);
-  readonly audioMode = signal<AudioMode>('focus');
-  readonly audioError = signal('');
-  readonly playing = signal(false);
-  readonly volume = signal(65);
+  readonly categoryOptions = computed(() => {
+    const categories = this.user()?.categories ?? [];
+    const current = this.timer.state()?.category;
+    return ['General', ...categories.filter((category) => category !== 'General'),
+      ...(current && current !== 'General' && !categories.includes(current) ? [current] : [])]
+      .map((value) => ({ value, label: value }))
+      .concat({ value: ADD_CATEGORY, label: '+ Add a category' });
+  });
   readonly now = new Date();
   readonly taskForm = this.fb.nonNullable.group({
     task: ['', [Validators.required, Validators.maxLength(100)]],
     category: ['General', Validators.required],
     newCategory: ['', Validators.maxLength(30)],
   });
-  readonly remaining = computed(() => {
-    const seconds = Math.ceil((this.timer.state()?.remainingMs ?? 0) / 1000);
-    return `${Math.floor(seconds / 60)
-      .toString()
-      .padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
-  });
-  private readonly audioSituation = computed(() => {
+  readonly remaining = this.timer.remaining;
+  readonly elapsedProgress = computed(() => {
     const state = this.timer.state();
-    return `${state?.mode ?? ''}:${!!state?.deadline}:${this.audioMode()}`;
+    return state && state.durationMs > 0
+      ? Math.max(0, Math.min(1, (state.durationMs - state.remainingMs) / state.durationMs))
+      : 0;
   });
-  private lastAudioSituation = '';
-
   constructor() {
-    effect(() => {
-      const situation = this.audioSituation();
-      if (situation === this.lastAudioSituation) return;
-      const audio = this.audio()?.nativeElement;
-      if (!audio) return;
-      this.lastAudioSituation = situation;
-      const state = this.timer.state();
-      const shouldPlay =
-        !!state?.deadline &&
-        this.audioMode() !== 'mute' &&
-        (this.audioMode() === 'focus' ? state.mode === 'focus' : state.mode !== 'focus');
-      if (shouldPlay) void this.playAudio();
-      else audio.pause();
+    this.taskForm.controls.category.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      if (value === ADD_CATEGORY) {
+        this.taskForm.controls.category.setValue(this.selectedCategory, { emitEvent: false });
+        this.categoryError.set('');
+        this.creatingCategory.set(true);
+        afterNextRender(() => document.getElementById('focus-new-category')?.focus(), { injector: this.injector });
+      } else {
+        this.selectedCategory = value;
+        this.creatingCategory.set(false);
+        this.categoryError.set('');
+      }
     });
     effect(() => {
       if (this.timer.message() === 'Focus complete. Session saved.') this.loadToday();
@@ -96,7 +103,6 @@ export class FocusComponent {
       .subscribe({
         next: ({ user }) => {
           this.user.set(user);
-          this.audioMode.set(user.preferences.audioMode);
           this.timer.connect(user);
           const state = this.timer.state()!;
           this.taskForm.patchValue({ task: state.task, category: state.category });
@@ -126,12 +132,14 @@ export class FocusComponent {
   }
 
   start(): void {
+    if (this.creatingCategory() || this.addingCategory()) return;
     if (this.timer.state()?.mode === 'focus') {
       this.submitted.set(true);
       const { task, category } = this.taskForm.getRawValue();
       if (!task.trim()) this.taskForm.controls.task.setErrors({ required: true });
       if (this.taskForm.controls.task.invalid || this.taskForm.controls.category.invalid) {
         this.taskForm.controls.task.markAsTouched();
+        document.getElementById(this.taskForm.controls.task.invalid ? 'focus-task' : 'focus-category')?.focus();
         return;
       }
       this.timer.setTask(task.trim(), category);
@@ -139,40 +147,73 @@ export class FocusComponent {
     this.timer.start();
   }
 
-  selectMode(mode: TimerMode): void {
+  clearTask(): void {
+    if (this.timer.state()?.deadline) return;
+    this.taskForm.controls.task.reset();
+    this.submitted.set(false);
+    this.timer.clearTask();
+    document.getElementById('focus-task')?.focus();
+  }
+
+  async selectMode(mode: TimerMode): Promise<void> {
     const state = this.timer.state();
     if (
       state &&
       (state.deadline || state.remainingMs < state.durationMs) &&
-      !window.confirm('Switch timers? Current progress will be lost.')
+      !(await this.confirmTimerAction('Switch timers?', 'Switch timer', state))
     )
       return;
     this.timer.select(mode);
   }
-  reset(): void {
+  async reset(): Promise<void> {
     const state = this.timer.state();
     if (
       state &&
       (state.deadline || state.remainingMs < state.durationMs) &&
-      !window.confirm('Reset this timer? Current progress will be lost.')
+      !(await this.confirmTimerAction('Reset this timer?', 'Reset timer', state))
     )
       return;
     this.timer.reset();
   }
-  skip(): void {
+  async skip(): Promise<void> {
     const state = this.timer.state();
     if (
       state &&
       (state.deadline || state.remainingMs < state.durationMs) &&
-      !window.confirm('Skip this timer? Current progress will be lost.')
+      !(await this.confirmTimerAction(
+        'Skip this timer?',
+        'Skip timer',
+        state,
+        state.mode === 'focus'
+          ? 'Your current progress will be lost and this focus session won’t be saved. The break timer won’t start automatically.'
+          : 'Your current break progress will be lost. The focus timer won’t start automatically.',
+      ))
     )
       return;
     this.timer.skip();
   }
+  private async confirmTimerAction(
+    title: string,
+    confirmLabel: string,
+    previous: NonNullable<ReturnType<FocusTimerService['state']>>,
+    message = 'Current progress will be lost.',
+  ): Promise<boolean> {
+    const confirmed = await this.confirmations.confirm({
+      title,
+      message,
+      confirmLabel,
+    });
+    const current = this.timer.state();
+    return confirmed && !this.destroyRef.destroyed && !!current &&
+      current.mode === previous.mode && current.deadline === previous.deadline &&
+      current.completedFocuses === previous.completedFocuses;
+  }
   addCategory(): void {
+    if (this.addingCategory() || this.timer.state()?.deadline) return;
     const categoryName = this.taskForm.controls.newCategory.value.trim();
     if (!categoryName || this.taskForm.controls.newCategory.invalid) {
       this.categoryError.set('Enter a category name of up to 30 characters.');
+      document.getElementById('focus-new-category')?.focus();
       return;
     }
     this.categoryError.set('');
@@ -187,37 +228,23 @@ export class FocusComponent {
         next: ({ user }) => {
           this.user.set(user);
           this.taskForm.patchValue({ category: categoryName, newCategory: '' });
+          afterNextRender(() => document.getElementById('focus-category')?.focus(), { injector: this.injector });
         },
         error: (error: unknown) =>
           this.categoryError.set(apiErrorMessage(error, 'Couldn’t add the category. Try again.')),
       });
   }
 
-  setAudioMode(mode: AudioMode): void {
-    this.audioMode.set(mode);
-    this.audioError.set('');
+  cancelCategory(): void {
+    if (this.addingCategory()) return;
+    this.creatingCategory.set(false);
+    this.categoryError.set('');
+    this.taskForm.controls.newCategory.reset();
+    afterNextRender(() => document.getElementById('focus-category')?.focus(), { injector: this.injector });
   }
-  async playAudio(): Promise<void> {
-    const audio = this.audio()?.nativeElement;
-    if (!audio) return;
-    audio.volume = this.volume() / 100;
-    try {
-      await audio.play();
-      this.audioError.set('');
-    } catch {
-      this.audioError.set('Audio could not start. Press Play to try again.');
-    }
-  }
-  toggleAudio(): void {
-    const audio = this.audio()?.nativeElement;
-    if (!audio) return;
-    if (audio.paused) void this.playAudio();
-    else audio.pause();
-  }
+
   setVolume(event: Event): void {
     const volume = Number((event.target as HTMLInputElement).value);
-    this.volume.set(volume);
-    const audio = this.audio()?.nativeElement;
-    if (audio) audio.volume = volume / 100;
+    this.audio.setVolume(volume);
   }
 }

@@ -6,15 +6,20 @@ import { RouterLink } from '@angular/router';
 import { catchError, finalize, of, Subject, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AnalyticsService, type AnalyticsSummary } from '../core/analytics/analytics.service';
-import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SelectComponent } from '../shared/select.component';
+import { DateTimeComponent, parseDate } from '../shared/date-time.component';
 
 @Component({
   selector: 'app-stats',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, SiteHeaderComponent],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, SelectComponent, DateTimeComponent],
   templateUrl: './stats.html',
   styleUrl: './stats.css',
 })
 export class StatsComponent {
+  readonly rangeOptions = [
+    { value: 'this', label: 'This week' }, { value: 'last', label: 'Last week' },
+    { value: 'custom', label: 'Choose a week' },
+  ];
   private readonly analytics = inject(AnalyticsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
@@ -24,6 +29,7 @@ export class StatsComponent {
   readonly error = signal('');
   readonly summary = signal<AnalyticsSummary | null>(null);
   readonly selectingWeek = signal(false);
+  readonly today = signal(dateKey(new Date()));
   readonly start = signal(weekStart(new Date()));
   readonly end = computed(() => addDays(this.start(), 7));
   readonly lastDay = computed(() => addDays(this.start(), 6));
@@ -36,11 +42,52 @@ export class StatsComponent {
     });
   });
   readonly maxMinutes = computed(() => Math.max(1, ...this.days().map((day) => day.minutes)));
+  readonly chartStep = computed(() => {
+    const raw = this.maxMinutes() / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(raw));
+    const normalized = raw / magnitude;
+    return Math.max(1, (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10) * magnitude);
+  });
+  readonly chartTicks = computed(() => Array.from({ length: 5 }, (_, index) => this.chartStep() * (4 - index)));
+  readonly activeDays = computed(() => this.days().filter((day) => day.minutes > 0).length);
+  readonly categorySegments = computed(() => {
+    const result = this.summary();
+    if (!result || result.totalMinutes <= 0) return [];
+    const categories = result.categories.filter((category) => category.minutes > 0);
+    const gap = categories.length > 1
+      ? Math.min(1.2, Math.min(...categories.map((category) => category.minutes / result.totalMinutes * 100)) / 2)
+      : 0;
+    let start = 0;
+    return categories.map((category) => {
+      const share = category.minutes / result.totalMinutes * 100;
+      const segment = { category, length: share - gap, offset: -(start + gap / 2) };
+      start += share;
+      return segment;
+    });
+  });
   readonly topDay = computed(() =>
     this.days().reduce((best, day) => (day.minutes > best.minutes ? day : best)),
   );
 
   constructor() {
+    let midnightTimer: number;
+    const updateToday = () => {
+      window.clearTimeout(midnightTimer);
+      const now = new Date();
+      this.today.set(dateKey(now));
+      const tomorrow = new Date(now);
+      tomorrow.setHours(24, 0, 0, 0);
+      midnightTimer = window.setTimeout(updateToday, tomorrow.getTime() - now.getTime());
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') updateToday();
+    };
+    updateToday();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    this.destroyRef.onDestroy(() => {
+      window.clearTimeout(midnightTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    });
     this.reloads
       .pipe(
         switchMap(() => {
@@ -72,14 +119,14 @@ export class StatsComponent {
     this.filters.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const values = this.filters.getRawValue();
       if (values.range === 'custom') {
-        const selected = parseWeek(values.week);
+        const selected = parseDate(values.week);
         if (!selected) {
           this.selectingWeek.set(true);
           this.summary.set(null);
           this.reload();
           return;
         }
-        this.start.set(selected);
+        this.start.set(weekStart(selected));
       } else {
         this.start.set(addDays(weekStart(new Date()), values.range === 'last' ? -7 : 0));
       }
@@ -102,11 +149,9 @@ export class StatsComponent {
   percent(minutes: number, total: number): number {
     return total ? Math.round((minutes / total) * 100) : 0;
   }
-  color(index: number): string {
-    return ['coding', 'homework', 'reading', 'custom'][index % 4]!;
-  }
-  offset(index: number, categories: AnalyticsSummary['categories'], total: number): number {
-    return (-categories.slice(0, index).reduce((sum, item) => sum + item.minutes, 0) / total) * 100;
+  color(name: string): string {
+    const category = name.trim().toLowerCase();
+    return ['coding', 'homework', 'reading'].includes(category) ? category : 'custom';
   }
 }
 
@@ -123,15 +168,4 @@ function addDays(date: Date, count: number): Date {
 }
 function dateKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-function parseWeek(value: string): Date | null {
-  const match = /^(\d{4})-W(\d{2})$/.exec(value);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const week = Number(match[2]);
-  if (year < 1000 || week < 1 || week > 53) return null;
-  const start = weekStart(new Date(year, 0, 4));
-  const result = addDays(start, (week - 1) * 7);
-  const thursday = addDays(result, 3);
-  return thursday.getFullYear() === year ? result : null;
 }

@@ -1,4 +1,3 @@
-<app-site-header active="history" />
 <main class="history-main">
   <div class="history-heading">
     <div>
@@ -10,11 +9,26 @@
       type="button"
       (click)="openEditor(undefined, $event)"
     >
-      + &nbsp; Add Manual Session
+      <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add Manual Session
     </button>
   </div>
-  <form class="history-filters" [formGroup]="filters" aria-label="Filter sessions">
-    <div class="history-field">
+  <form class="history-filters" [class.history-filters--expanded]="mobileFiltersOpen()" [formGroup]="filters" aria-label="Filter sessions">
+    <div class="history-filters__heading">
+      <h2 class="history-filters__desktop-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filter sessions</h2>
+      <h2 class="history-filters__mobile-title">
+        <button type="button" class="history-filters__toggle" [attr.aria-expanded]="mobileFiltersOpen()"
+          aria-controls="history-filter-controls" (click)="mobileFiltersOpen.set(!mobileFiltersOpen())">
+          <span>Filter sessions @if (hasFilters()) { <span class="history-filters__active">Active</span> }</span>
+          <svg class="history-filters__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+        </button>
+      </h2>
+      @if (hasFilters()) {
+        <button type="button" class="history-clear" (click)="clearFilters()">Clear filters</button>
+      }
+    </div>
+    <div id="history-filter-controls" class="history-filters__content">
+    <div class="history-filters__fields">
+    <div class="history-field history-field--search">
       <label for="history-search">Search by task name</label
       ><input
         id="history-search"
@@ -26,35 +40,38 @@
     </div>
     <div class="history-field">
       <label for="history-category-filter">Category</label
-      ><select id="history-category-filter" formControlName="category">
-        <option value="">All categories</option>
-        <option value="General">General</option>
-        @for (category of categories(); track category) {
-          @if (category !== 'General') {
-            <option [value]="category">{{ category }}</option>
-          }
-        }
-      </select>
+      ><app-select controlId="history-category-filter" label="Category" formControlName="category"
+        [options]="filterCategories()" />
     </div>
     <div class="history-field">
       <label for="history-range">Date range</label
-      ><select id="history-range" formControlName="range">
-        <option value="all">All dates</option>
-        <option value="week">This week</option>
-        <option value="last-week">Last week</option>
-        <option value="custom">Choose dates</option>
-      </select>
+      ><app-select controlId="history-range" label="Date range" formControlName="range"
+        [options]="rangeOptions" />
+    </div>
     </div>
     @if (filters.controls.range.value === 'custom') {
+      <div class="history-filters__dates">
       <div class="history-field">
-        <label for="history-from">From date</label
-        ><input id="history-from" type="date" formControlName="from" />
+        <app-date-time dateId="history-from" dateLabel="From date"
+          calendarLabel="Choose from date from calendar" [dateOnly]="true" [required]="false"
+          formControlName="from" [invalid]="!!filters.controls.from.value && !validFilterDate(filters.controls.from.value)"
+          [describedBy]="filters.controls.from.value && !validFilterDate(filters.controls.from.value) ? 'history-from-error' : null" />
+        @if (filters.controls.from.value && !validFilterDate(filters.controls.from.value)) {
+          <p id="history-from-error" class="history-field-error">Enter a valid date, like Dec 4, 2026.</p>
+        }
       </div>
       <div class="history-field">
-        <label for="history-to">To date</label
-        ><input id="history-to" type="date" formControlName="to" />
+        <app-date-time dateId="history-to" dateLabel="To date"
+          calendarLabel="Choose to date from calendar" [dateOnly]="true" [required]="false"
+          formControlName="to" [invalid]="!!filters.controls.to.value && !validFilterDate(filters.controls.to.value)"
+          [describedBy]="filters.controls.to.value && !validFilterDate(filters.controls.to.value) ? 'history-to-error' : null" />
+        @if (filters.controls.to.value && !validFilterDate(filters.controls.to.value)) {
+          <p id="history-to-error" class="history-field-error">Enter a valid date, like Dec 4, 2026.</p>
+        }
+      </div>
       </div>
     }
+    </div>
   </form>
 
   <button
@@ -62,7 +79,7 @@
     type="button"
     (click)="openEditor(undefined, $event)"
   >
-    + &nbsp; Add Manual Session
+    <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add Manual Session
   </button>
   <p class="history-status" role="status" aria-live="polite">{{ status() }}</p>
 
@@ -83,24 +100,20 @@
   </p>
   @if (page(); as result) {
     <div class="history-summary">
+      <div>
       <h2>Sessions</h2>
       <p>
-        {{ result.total }} {{ result.total === 1 ? 'session' : 'sessions' }} &nbsp; / &nbsp;
-        {{ duration(result.totalMinutes) }} focused
+        {{ loading() || loadError() || resultsStale() ? 'Last loaded: ' : '' }}{{ result.total }}
+        {{ result.total === 1 ? 'session' : 'sessions' }}{{ hasFilters() && !loading() && !loadError() && !resultsStale() ? ' matching filters' : '' }}
+        &nbsp; · &nbsp; {{ duration(result.totalMinutes) }} focused
       </p>
+      </div>
     </div>
-    @if (result.total === 0 && !loading()) {
+    @if (result.total === 0 && !loading() && !loadError() && !resultsStale()) {
       <section class="history-empty">
         @if (hasFilters()) {
           <h2>No sessions match these filters.</h2>
           <p>Change your search or dates to see more sessions.</p>
-          <button
-            type="button"
-            class="history-button history-button--secondary"
-            (click)="clearFilters()"
-          >
-            Clear filters
-          </button>
         } @else {
           <h2>No sessions yet.</h2>
           <p>Add a manual session to start your history.</p>
@@ -124,7 +137,7 @@
             @for (session of result.sessions; track session.id; let i = $index) {
               <tr>
                 <td>{{ (result.page - 1) * result.limit + i + 1 }}</td>
-                <td>{{ session.completedAt | date: 'MMM d · HH:mm' }}</td>
+                <td>{{ session.completedAt | date: 'MMM d · h:mm a' }}</td>
                 <td>{{ session.taskName }}</td>
                 <td>
                   <span [class]="tagClass(session.category)">{{ session.category }}</span>
@@ -160,7 +173,7 @@
           <article class="history-card">
             <div class="history-card__top">
               <time [attr.datetime]="session.completedAt">{{
-                session.completedAt | date: 'MMM d · HH:mm'
+                session.completedAt | date: 'MMM d · h:mm a'
               }}</time
               ><span>{{ session.durationMinutes }} min</span>
             </div>
@@ -197,15 +210,31 @@
           }}
           of {{ result.total }} sessions</span
         >
-        <div>
+        <div class="history-pagination__controls">
           <button
+            class="history-pagination__step"
             type="button"
             [disabled]="result.page <= 1 || loading()"
             (click)="changePage(result.page - 1)"
           >
-            Previous</button
-          ><span>Page {{ result.page }} of {{ totalPages() }}</span
-          ><button
+            Previous
+          </button>
+          @for (pageLink of pageLinks(); track pageLink) {
+            @if (typeofPage(pageLink)) {
+              <button
+                type="button"
+                class="history-pagination__page"
+                [attr.aria-label]="'Page ' + pageLink"
+                [attr.aria-current]="pageLink === result.page ? 'page' : null"
+                [attr.aria-disabled]="loading() ? 'true' : null"
+                (click)="changePage(pageLink)"
+              >{{ pageLink }}</button>
+            } @else {
+              <span class="history-pagination__gap" aria-hidden="true">…</span>
+            }
+          }
+          <button
+            class="history-pagination__step"
             type="button"
             [disabled]="result.page >= totalPages() || loading()"
             (click)="changePage(result.page + 1)"
@@ -223,6 +252,7 @@
     aria-labelledby="history-dialog-title"
     (close)="onDialogClose()"
     (cancel)="onDialogCancel($event)"
+    (keydown)="onDialogKeydown($event)"
   >
     <form class="history-editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <h2 id="history-dialog-title">{{ editing() ? 'Edit session' : 'Add manual session' }}</h2>
@@ -231,9 +261,10 @@
         <p class="history-error" role="alert">{{ actionError() }}</p>
       }
       <div class="history-field">
-        <label for="history-task">Task name (required)</label
+        <label for="history-task">Task name <span class="vf-required" aria-hidden="true">Required</span><span class="vf-sr-only"> (required)</span></label
         ><input
           id="history-task"
+          aria-label="Task name (required)"
           formControlName="taskName"
           maxlength="100"
           required
@@ -248,34 +279,22 @@
         }
       </div>
       <div class="history-field">
-        <label for="history-session-category">Category (required)</label
-        ><select
-          id="history-session-category"
+        <label for="history-session-category">Category <span class="vf-required" aria-hidden="true">Required</span><span class="vf-sr-only"> (required)</span></label
+        ><app-select
+          controlId="history-session-category" label="Category (required)"
           formControlName="category"
-          required
-          [attr.aria-invalid]="fieldError('category')"
-          [attr.aria-describedby]="fieldError('category') ? 'history-category-error' : null"
-        >
-          <option value="General">General</option>
-          @for (category of categories(); track category) {
-            @if (category !== 'General') {
-              <option [value]="category">{{ category }}</option>
-            }
-          }
-          @if (editing(); as current) {
-            @if (current.category !== 'General' && !categories().includes(current.category)) {
-              <option [value]="current.category">{{ current.category }}</option>
-            }
-          }
-        </select>
+          [options]="categoryOptions()" [required]="true" [invalid]="fieldError('category')"
+          [describedBy]="fieldError('category') ? 'history-category-error' : null"
+        />
         @if (fieldError('category')) {
           <p id="history-category-error" class="history-field-error">Choose a category.</p>
         }
       </div>
       <div class="history-field">
-        <label for="history-duration">Duration in minutes (required)</label
+        <label for="history-duration">Duration in minutes <span class="vf-required" aria-hidden="true">Required</span><span class="vf-sr-only"> (required)</span></label
         ><input
           id="history-duration"
+          aria-label="Duration in minutes (required)"
           type="number"
           inputmode="numeric"
           min="1"
@@ -293,17 +312,14 @@
         }
       </div>
       <div class="history-field">
-        <label for="history-date">Date and time (required)</label
-        ><input
-          id="history-date"
-          type="datetime-local"
-          required
+        <span>Date and time <span class="vf-required">Required</span></span>
+        <app-date-time
           formControlName="completedAt"
-          [attr.aria-invalid]="fieldError('completedAt')"
-          [attr.aria-describedby]="fieldError('completedAt') ? 'history-date-error' : null"
+          [invalid]="fieldError('completedAt')"
+          [describedBy]="fieldError('completedAt') ? 'history-date-error' : null"
         />
         @if (fieldError('completedAt')) {
-          <p id="history-date-error" class="history-field-error">Enter a valid date and time.</p>
+          <p id="history-date-error" class="history-field-error">Enter a valid date and time, like Dec 4, 2026 and 1:25 PM.</p>
         }
       </div>
       <div class="history-field">

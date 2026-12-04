@@ -1,26 +1,31 @@
 import { afterNextRender, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { SiteHeaderComponent } from '../shared/site-header.component';
+import { SelectComponent } from '../shared/select.component';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import { LiveStatusComponent } from '../shared/live-status.component';
 import type { AudioMode, UserSummary } from '../core/auth/user.types';
+import { ConfirmationService } from '../shared/confirmation.service';
+import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
 
 type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes';
 
 @Component({
-  imports: [LiveStatusComponent, ReactiveFormsModule, SiteHeaderComponent],
+  imports: [LiveStatusComponent, ReactiveFormsModule, SelectComponent],
   selector: 'app-profile',
-  styleUrl: './profile.css',
+  styleUrls: ['./profile.css', './profile-alerts.css'],
   templateUrl: './profile.html',
 })
 export class ProfileComponent {
+  readonly trackOptions = [{ value: 'midnight-study', label: 'Midnight study · Lo-fi beats' }];
   private readonly authService = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmations = inject(ConfirmationService);
   private readonly injector = inject(Injector);
+  readonly alerts = inject(CompletionAlertsService);
 
   readonly user = signal<UserSummary | null>(null);
   readonly loading = signal(false);
@@ -48,6 +53,15 @@ export class ProfileComponent {
 
   constructor() {
     this.loadProfile();
+  }
+
+  async setChime(control: HTMLInputElement): Promise<void> {
+    await this.alerts.setChime(control.checked);
+    control.checked = this.alerts.chime();
+  }
+  async setNotifications(control: HTMLInputElement): Promise<void> {
+    await this.alerts.setNotifications(control.checked);
+    control.checked = this.alerts.notifications();
   }
 
   loadProfile(): void {
@@ -105,6 +119,13 @@ export class ProfileComponent {
     if (this.preferencesForm.invalid) {
       this.preferencesForm.markAllAsTouched();
       this.statusMessage.set('Fix the highlighted fields before saving.');
+      const fields = [
+        ['focusMinutes', 'profile-focus-minutes'],
+        ['shortBreakMinutes', 'profile-short-break'],
+        ['longBreakMinutes', 'profile-long-break'],
+      ] as const;
+      const invalid = fields.find(([name]) => this.preferencesForm.controls[name].invalid);
+      if (invalid) document.getElementById(invalid[1])?.focus();
       return;
     }
 
@@ -158,6 +179,7 @@ export class ProfileComponent {
     this.statusMessage.set('');
     if (this.categoryForm.invalid) {
       this.categoryForm.markAllAsTouched();
+      document.getElementById('profile-new-category')?.focus();
       return;
     }
 
@@ -165,6 +187,7 @@ export class ProfileComponent {
     if (!categoryName) {
       this.categoryForm.controls.categoryName.setErrors({ required: true });
       this.categoryForm.controls.categoryName.markAsTouched();
+      document.getElementById('profile-new-category')?.focus();
       return;
     }
 
@@ -198,13 +221,15 @@ export class ProfileComponent {
       });
   }
 
-  removeCategory(categoryName: string): void {
+  async removeCategory(categoryName: string): Promise<void> {
     if (this.categoryRequestPending()) return;
 
-    const confirmed = window.confirm(
-      `Remove “${categoryName}” from your saved categories? Existing sessions won’t be deleted.`,
-    );
-    if (!confirmed) return;
+    const confirmed = await this.confirmations.confirm({
+      title: 'Remove category?',
+      message: `Remove “${categoryName}” from your saved categories? Existing sessions won’t be deleted.`,
+      confirmLabel: 'Remove category',
+    });
+    if (!confirmed || this.destroyRef.destroyed || this.categoryRequestPending()) return;
 
     this.categoryRequestError.set('');
     this.categoryRequestPending.set(true);

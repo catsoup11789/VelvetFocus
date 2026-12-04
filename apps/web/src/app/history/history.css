@@ -52,13 +52,43 @@
   cursor: not-allowed;
 }
 .history-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 1rem;
   background: var(--color-surface);
+}
+.history-filters__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.history-filters__heading h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.history-clear {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.history-filters__fields,
+.history-filters__dates {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+.history-filters__dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 0.75rem;
 }
 .history-field {
   display: flex;
@@ -66,10 +96,12 @@
   flex-direction: column;
   gap: 0.4rem;
 }
-.history-field label {
+.history-field label,
+.history-field > span {
   font-size: 0.75rem;
   color: var(--color-text);
 }
+.history-field app-select { font-size: 0.85rem; }
 .history-field input,
 .history-field select,
 .history-field textarea {
@@ -77,10 +109,6 @@
   min-width: 0;
   min-height: 2.75rem;
   padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-field-border);
-  border-radius: 0.5rem;
-  background: var(--color-field);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.85rem;
 }
@@ -98,22 +126,23 @@
   font-size: 0.8rem;
 }
 .history-loading {
-  min-height: 1.25rem;
   color: var(--color-muted);
   font-size: 0.8rem;
+}
+.history-loading:empty {
+  display: none;
 }
 .history-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin: 1.5rem 0 0.85rem;
 }
 .history-summary h2 {
-  margin: 0;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+  color: var(--color-text);
 }
 .history-summary p {
   margin: 0;
@@ -139,8 +168,14 @@
   overflow-wrap: anywhere;
 }
 .history-table th {
-  background: var(--color-surface-raised);
+  background: var(--color-table-header, var(--color-surface-raised));
   color: var(--color-muted);
+}
+.history-table td {
+  padding-block: 0.25rem;
+}
+.history-table tbody tr:nth-child(even) {
+  background: var(--color-table-alternate, transparent);
 }
 .history-table tr:last-child td {
   border-bottom: 0;
@@ -155,19 +190,19 @@
   overflow-wrap: anywhere;
 }
 .history-tag--coding {
-  background: color-mix(in srgb, var(--color-category-coding) 12%, var(--color-surface));
+  background: var(--color-tag-coding, color-mix(in srgb, var(--color-category-coding) 12%, var(--color-surface)));
   color: var(--color-category-coding);
 }
 .history-tag--homework {
-  background: color-mix(in srgb, var(--color-category-homework) 22%, var(--color-surface));
+  background: var(--color-tag-homework, color-mix(in srgb, var(--color-category-homework) 22%, var(--color-surface)));
   color: var(--color-category-homework);
 }
 .history-tag--reading {
-  background: color-mix(in srgb, var(--color-category-reading) 20%, var(--color-surface));
+  background: var(--color-tag-reading, color-mix(in srgb, var(--color-category-reading) 20%, var(--color-surface)));
   color: var(--color-category-reading);
 }
 .history-tag--custom {
-  background: color-mix(in srgb, var(--color-category-custom) 22%, var(--color-surface));
+  background: var(--color-tag-custom, color-mix(in srgb, var(--color-category-custom) 22%, var(--color-surface)));
   color: var(--color-category-custom);
 }
 .history-actions {
@@ -201,25 +236,37 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.history-table .history-actions span {
-  display: none;
-}
 .history-pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin-top: 1rem;
   color: var(--color-muted);
   font-size: 0.8rem;
 }
 .history-pagination > div {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
-.history-pagination button {
+.history-pagination .history-pagination__step {
   border-color: var(--color-border);
   color: var(--color-text);
+  padding-inline: 0.85rem;
+}
+.history-pagination .history-pagination__page[aria-current='page'] {
+  background: var(--color-pagination-selected, var(--color-surface-raised));
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.history-pagination__gap {
+  min-width: 1rem;
+  text-align: center;
+}
+.history-pagination__page[aria-disabled='true'] {
+  cursor: wait;
 }
 .history-cards {
   display: none;
@@ -245,10 +292,18 @@
   width: min(100% - 2rem, 32rem);
   max-height: calc(100dvh - 2rem);
   padding: 1.25rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-dialog-border, var(--color-border));
   border-radius: 1rem;
-  background: var(--color-surface);
+  background: var(--color-dialog-surface, var(--color-surface));
   color: var(--color-text);
+  box-shadow: 0 0.75rem 2rem #0004;
+}
+.history-dialog[open] {
+  animation: editor-open 180ms ease-out;
+}
+@keyframes editor-open {
+  from { box-shadow: 0 0 0 transparent; }
+  to { box-shadow: 0 0.75rem 2rem #0004; }
 }
 .history-dialog::backdrop {
   background: color-mix(in srgb, var(--color-canvas) 75%, transparent);
@@ -266,7 +321,7 @@
   gap: 0.75rem;
 }
 @media (max-width: 999px) {
-  .history-filters {
+  .history-filters__fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -279,11 +334,15 @@
     width: 100%;
     margin-top: 1rem;
   }
-  .history-filters {
+  .history-filters__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .history-field--search {
+    grid-column: 1 / -1;
+  }
+  .history-filters__dates {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0;
-    border: 0;
-    background: transparent;
   }
   .history-table-wrap {
     display: none;

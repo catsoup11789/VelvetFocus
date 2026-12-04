@@ -1,7 +1,8 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { SessionService, type SessionInput } from '../sessions/session.service';
 import type { UserSummary } from '../auth/user.types';
 import { AuthService } from '../auth/auth.service';
+import { CompletionAlertsService } from './completion-alerts.service';
 
 export type TimerMode = 'focus' | 'short' | 'long';
 
@@ -25,20 +26,36 @@ interface TimerState {
 export class FocusTimerService {
   private readonly sessions = inject(SessionService);
   private readonly auth = inject(AuthService);
+  private readonly alerts = inject(CompletionAlertsService);
   private readonly destroyRef = inject(DestroyRef);
   private user: UserSummary | null = null;
   private ownerToken: string | null = null;
   readonly state = signal<TimerState | null>(null);
+  readonly remaining = computed(() => {
+    const seconds = Math.ceil((this.state()?.remainingMs ?? 0) / 1000);
+    return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+  });
   readonly message = signal('');
   readonly saveError = signal('');
+  readonly restoreError = signal('');
   readonly saving = signal(false);
 
   constructor() {
     const timer = window.setInterval(() => this.tick(), 250);
+    const warn = (event: BeforeUnloadEvent) => {
+      const state = this.state();
+      if (state?.deadline || state?.pending) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', warn);
     this.destroyRef.onDestroy(() => window.clearInterval(timer));
+    this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', warn));
   }
 
   connect(user: UserSummary): void {
+    this.restoreError.set('');
     if (this.user?.id === user.id && this.ownerToken === this.auth.accessToken && this.state()) {
       this.user = user;
       this.tick();
@@ -141,6 +158,12 @@ export class FocusTimerService {
     this.update({ task, category });
   }
 
+  clearTask(): void {
+    if (!this.state() || this.state()?.deadline) return;
+    this.update({ task: '' });
+    this.message.set('Task cleared.');
+  }
+
   select(mode: TimerMode): void {
     if (!this.user || !this.state()) return;
     this.update({
@@ -155,6 +178,7 @@ export class FocusTimerService {
   start(): void {
     const state = this.state();
     if (!state || state.deadline || state.pending) return;
+    this.alerts.prepare();
     this.update({ deadline: Date.now() + state.remainingMs });
     this.message.set(`${this.label(state.mode)} started.`);
   }
@@ -204,6 +228,7 @@ export class FocusTimerService {
       return;
     }
     const completedAt = new Date(state.deadline).toISOString();
+    this.alerts.complete(state.mode);
     if (state.mode === 'focus') {
       const count = state.completedFocuses + 1;
       const mode = this.nextBreak(count);

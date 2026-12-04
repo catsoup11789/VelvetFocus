@@ -87,7 +87,7 @@
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" autocomplete="on" novalidate>
         @if (mode() !== 'reset-password') {
           <div class="auth-field">
-            <label for="auth-email">Email address</label>
+            <label for="auth-email">Email address <span class="vf-required" aria-hidden="true">Required</span></label>
             <input
               id="auth-email"
               name="username"
@@ -112,6 +112,7 @@
             <div class="auth-field__label-row">
               <label for="auth-password">
                 {{ mode() === 'reset-password' ? 'New password' : 'Password' }}
+                <span class="vf-required" aria-hidden="true">Required</span>
               </label>
               @if (mode() === 'login') {
                 <a class="auth-inline-link" routerLink="/auth/forgot-password">
@@ -122,6 +123,7 @@
             <div class="auth-password">
               <input
                 id="auth-password"
+                [attr.aria-label]="mode() === 'reset-password' ? 'New password' : 'Password'"
                 [attr.name]="mode() === 'reset-password' ? 'new-password' : 'password'"
                 [type]="showPassword() ? 'text' : 'password'"
                 [attr.autocomplete]="
@@ -157,10 +159,11 @@
 
         @if (mode() === 'reset-password') {
           <div class="auth-field">
-            <label for="auth-confirm-password">Confirm new password</label>
+            <label for="auth-confirm-password">Confirm new password <span class="vf-required" aria-hidden="true">Required</span></label>
             <div class="auth-password">
               <input
                 id="auth-confirm-password"
+                aria-label="Confirm new password"
                 name="confirm-password"
                 [type]="showConfirmPassword() ? 'text' : 'password'"
                 autocomplete="new-password"

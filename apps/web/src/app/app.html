@@ -1,1 +1,6 @@
+@if (activePage(); as active) {
+  <app-site-header [active]="active" />
+}
 <router-outlet />
+<app-floating-timer />
+<app-confirmation-dialog />

@@ -54,6 +54,20 @@
   gap: 1rem;
 }
 
+.profile-section-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.profile-section-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.profile-categories {
+  margin-top: 0.5rem;
+}
+
 .profile-panel {
   min-width: 0;
   padding: 1.25rem;
@@ -100,6 +114,7 @@
 .profile-duration-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 1rem;
   margin-top: 1rem;
 }
@@ -117,19 +132,13 @@
   font-weight: 500;
 }
 
-.profile-field label span {
-  color: var(--color-muted);
-}
+.profile-field app-select { font-size: 0.78rem; }
 
 .profile-field input,
 .profile-field select {
   width: 100%;
   min-height: 2.5rem;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--color-field-border);
-  border-radius: 0.5rem;
-  background-color: var(--color-field);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.78rem;
 }
@@ -184,9 +193,28 @@
 .profile-category-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.6rem;
+  column-gap: 0.6rem;
   margin-top: 1rem;
+}
+
+.profile-category-form > label {
+  grid-column: 1 / -1;
+}
+
+.profile-category-form > input {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.profile-category-form > .profile-field__error {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.profile-category-form > .profile-button {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: stretch;
 }
 
 .profile-button {
@@ -238,22 +266,22 @@
 }
 
 .profile-category-chip--coding {
-  background-color: color-mix(in srgb, var(--color-category-coding) 12%, var(--color-surface));
+  background-color: var(--color-tag-coding, color-mix(in srgb, var(--color-category-coding) 12%, var(--color-surface)));
   color: var(--color-category-coding);
 }
 
 .profile-category-chip--homework {
-  background-color: color-mix(in srgb, var(--color-category-homework) 22%, var(--color-surface));
+  background-color: var(--color-tag-homework, color-mix(in srgb, var(--color-category-homework) 22%, var(--color-surface)));
   color: var(--color-category-homework);
 }
 
 .profile-category-chip--reading {
-  background-color: color-mix(in srgb, var(--color-category-reading) 20%, var(--color-surface));
+  background-color: var(--color-tag-reading, color-mix(in srgb, var(--color-category-reading) 20%, var(--color-surface)));
   color: var(--color-category-reading);
 }
 
 .profile-category-chip--custom {
-  background-color: color-mix(in srgb, var(--color-category-custom) 22%, var(--color-surface));
+  background-color: var(--color-tag-custom, color-mix(in srgb, var(--color-category-custom) 22%, var(--color-surface)));
   color: var(--color-category-custom);
 }
 
@@ -352,11 +380,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .profile-audio-mode label {
+    padding: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+  }
+  .profile-audio-mode label:has(input:checked) {
+    border-color: var(--color-audio-selected-border, var(--color-accent));
+  }
+
   .profile-category-form {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .profile-category-form > .profile-button {
+    grid-column: 1;
+    grid-row: 4;
     width: 100%;
   }
 

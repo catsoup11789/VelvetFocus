@@ -200,6 +200,13 @@ test.describe('profile and preferences', () => {
     await expect(page.getByRole('heading', { name: 'Timer Durations' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Lo-Fi Audio Defaults' })).toBeVisible();
+    const hierarchy = await page.locator('.profile-form, .profile-categories, .profile-account')
+      .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
+    expect(hierarchy[0]).toBeLessThan(hierarchy[1]!);
+    expect(hierarchy[1]).toBeLessThan(hierarchy[2]!);
+    await expect(page.locator('.profile-form')).toContainText('Save your timer and audio defaults together.');
+    await expect(page.locator('.profile-categories')).toContainText('saved immediately');
+    await expect(page.locator('.profile-categories').locator('form')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
     await expectWcagAa(page);
 
@@ -229,10 +236,12 @@ test.describe('profile and preferences', () => {
       });
     });
 
+    await page.getByLabel('Focus Minutes').fill('40');
     const categoryInput = page.getByLabel('New tag');
     await categoryInput.fill('Psych');
     await categoryInput.press('Enter');
     await expect(page.getByText('Psych', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Focus Minutes')).toHaveValue('40');
     expect(preferenceUpdates).toBe(0);
   });
 
@@ -274,9 +283,13 @@ test.describe('profile and preferences', () => {
         }),
       }),
     );
-    page.on('dialog', (dialog) => dialog.accept());
-
     await page.getByRole('button', { name: 'Remove Reading category' }).click();
+    const confirmation = page.getByRole('alertdialog', { name: 'Remove category?' });
+    await expect(confirmation).toContainText('Existing sessions won’t be deleted.');
+    await confirmation.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Remove Reading category' })).toBeFocused();
+    await page.getByRole('button', { name: 'Remove Reading category' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove category' }).click();
     await expect(page.getByRole('button', { name: 'Remove Reading category' })).toHaveCount(0);
     await expect(page.getByLabel('New tag')).toBeFocused();
   });

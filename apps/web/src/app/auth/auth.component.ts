@@ -117,6 +117,7 @@ export class AuthComponent {
     if (this.mode() === 'forgot-password') {
       if (this.form.controls.email.invalid) {
         this.form.controls.email.markAsTouched();
+        document.getElementById('auth-email')?.focus();
         return;
       }
 
@@ -152,6 +153,7 @@ export class AuthComponent {
       if (this.form.controls.password.invalid || this.showConfirmPasswordError()) {
         this.form.controls.password.markAsTouched();
         this.form.controls.confirmPassword.markAsTouched();
+        document.getElementById(this.form.controls.password.invalid ? 'auth-password' : 'auth-confirm-password')?.focus();
         return;
       }
 
@@ -177,6 +179,7 @@ export class AuthComponent {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      document.getElementById(this.form.controls.email.invalid ? 'auth-email' : 'auth-password')?.focus();
       return;
     }
 
@@ -198,7 +201,7 @@ export class AuthComponent {
         this.statusMessage.set(
           this.mode() === 'signup'
             ? 'Your account is ready. Opening your preferences.'
-            : 'You’re signed in. Opening your preferences.',
+            : 'You’re signed in. Opening Focus.',
         );
         void this.router.navigateByUrl(this.returnUrl());
       },
@@ -219,7 +222,7 @@ export class AuthComponent {
     const requestedUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     return requestedUrl?.startsWith('/') && !requestedUrl.startsWith('//')
       ? requestedUrl
-      : '/preferences';
+      : this.mode() === 'signup' ? '/preferences' : '/focus';
   }
 }
 

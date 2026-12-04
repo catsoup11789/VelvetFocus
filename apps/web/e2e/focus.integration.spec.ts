@@ -28,10 +28,10 @@ test('a completed timer appears in persisted session history', async ({ page }) 
   await expect(page.getByRole('status').filter({ hasText: 'Session saved' })).toBeVisible();
   await page.getByRole('link', { name: /view session history/i }).click();
   await expect(
-    page.getByText('Timer persisted session', { exact: true }).filter({ visible: true }),
+    page.locator('main').getByText('Timer persisted session', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByText('Timer persisted session', { exact: true }).filter({ visible: true }),
+    page.locator('main').getByText('Timer persisted session', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
 });

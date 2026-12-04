@@ -1,13 +1,38 @@
-import { Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, startWith } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
 import { FocusTimerService } from './core/focus/focus-timer.service';
+import { FocusAudioService } from './core/focus/focus-audio.service';
+import { FloatingTimerComponent } from './shared/floating-timer.component';
+import { ConfirmationDialogComponent } from './shared/confirmation-dialog.component';
+import { SiteHeaderComponent } from './shared/site-header.component';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
 export class App {
   private readonly focusTimer = inject(FocusTimerService);
+  private readonly focusAudio = inject(FocusAudioService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly navigation = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), startWith(null)),
+  );
+  readonly activePage = computed<'focus' | 'history' | 'stats' | 'preferences' | null>(() => {
+    this.navigation();
+    if (!this.auth.isAuthenticated()) return null;
+    const path = this.router.url.split(/[?#]/, 1)[0];
+    switch (path) {
+      case '/focus': return 'focus';
+      case '/history': return 'history';
+      case '/stats': return 'stats';
+      case '/preferences': return 'preferences';
+      default: return null;
+    }
+  });
 }

@@ -4,6 +4,8 @@
 
 html {
   min-width: 20rem;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 5rem;
   color: var(--color-text);
   background-color: var(--color-canvas);
   font-family: var(--font-family-base);
@@ -19,13 +21,110 @@ body {
   background-color: var(--color-canvas);
   font-size: 1rem;
 }
+.vf-icon {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  vertical-align: -0.18em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.vf-heading-icon {
+  margin-right: 0.35rem;
+  color: var(--color-accent);
+}
+html:has(.timer-float) {
+  scroll-padding-bottom: 16rem;
+}
+body:has(.timer-float) main {
+  padding-bottom: 16rem;
+}
+
+.vf-required {
+  display: inline-block;
+  margin-inline-start: 0.3rem;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 999px;
+  background: var(--color-field);
+  color: var(--color-text);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+:where(button, a) {
+  transition: box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (forced-colors: none) {
+  :where(button:not(:disabled)):hover {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 32%, transparent);
+  }
+}
+
+@media (forced-colors: none) {
+  :where(button:not(:disabled)):active {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-text) 28%, transparent);
+  }
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.65rem;
+  background-color: var(--color-field);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-surface-raised) 35%, transparent),
+    transparent
+  );
+  box-shadow: inset 0 1px 2px color-mix(in srgb, var(--color-canvas) 24%, transparent);
+  color: var(--color-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), textarea)::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+:root[data-theme='dark'] :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  background-image: none;
+}
+
+@media (hover: hover) {
+  :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):not(:disabled, [aria-invalid='true']):hover {
+    border-color: var(--color-accent);
+  }
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):focus-visible {
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--color-focus) 20%, transparent);
+}
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea)[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+@media (forced-colors: active) {
+  :where(input, select, textarea) {
+    background-image: none;
+    box-shadow: none;
+  }
+}
 
 :focus-visible {
   outline: 0.1875rem solid var(--color-focus);
   outline-offset: 0.1875rem;
 }
 
-.vf-live-status {
+.vf-live-status,
+.vf-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -48,5 +147,16 @@ body {
 @media (pointer: coarse) {
   :root {
     --target-size-min: 44px;
+  }
+  @media (max-width: 999px) {
+    html { scroll-padding-top: 9rem; }
+  }
+  @media (max-width: 719px) {
+    html:has(.timer-float):not(:has(.timer-float--expanded)):not(:has(.timer-float__notice)) {
+      scroll-padding-bottom: 9rem;
+    }
+    body:has(.timer-float):not(:has(.timer-float--expanded)):not(:has(.timer-float__notice)) main {
+      padding-bottom: 9rem;
+    }
   }
 }

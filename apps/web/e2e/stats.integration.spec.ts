@@ -19,7 +19,8 @@ test('stats reflect a real session after creation and deletion', async ({ page }
   await page.getByRole('link', { name: /session history|history/i }).click();
   await page.getByRole('button', { name: 'Add Manual Session' }).click();
   await page.getByLabel('Task name (required)').fill('Analytics session');
-  await page.getByLabel('Category (required)').selectOption('General');
+  await page.getByLabel('Category (required)').click();
+  await page.getByRole('option', { name: 'General' }).click();
   await page.getByLabel('Duration in minutes (required)').fill('60');
   await page.getByRole('button', { name: 'Save session' }).click();
   await expect(
@@ -41,11 +42,11 @@ test('stats reflect a real session after creation and deletion', async ({ page }
   await page.getByRole('link', { name: 'Stats', exact: true }).click();
   await expect(page.getByText('1.5', { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: /session history|history/i }).click();
-  page.once('dialog', (dialog) => dialog.accept());
   await page
     .getByRole('button', { name: 'Delete Analytics session' })
     .filter({ visible: true })
     .click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete session' }).click();
   await expect(page.getByRole('heading', { name: 'No sessions yet.' })).toBeVisible();
   await page.getByRole('link', { name: 'Stats', exact: true }).click();
   await expect(page.getByText('0 completed sessions')).toBeVisible();

@@ -1,0 +1,228 @@
+.timer-float {
+  position: fixed;
+  z-index: 20;
+  right: 1rem;
+  bottom: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  width: min(25rem, 100% - 2rem);
+  max-height: min(19rem, 50dvh);
+  overflow: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--color-floating-border, var(--color-border));
+  border-radius: 1.2rem;
+  background: var(--color-floating-surface, var(--color-surface-raised));
+  color: var(--color-text);
+  box-shadow: 0 0.5rem 1.5rem var(--color-floating-shadow, color-mix(in srgb, var(--color-canvas) 40%, transparent));
+  animation: timer-arrive 180ms ease-out;
+}
+@keyframes timer-arrive {
+  from { transform: translateY(0.5rem); }
+  to { transform: translateY(0); }
+}
+.timer-float__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.timer-float__mode {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.timer-float__link {
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.timer-float__link:hover {
+  text-decoration: underline;
+}
+.timer-float__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.timer-float__details {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.timer-float__details strong {
+  font-size: 1.8rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.timer-float__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.timer-float__mobile-actions,
+.timer-float__mobile-extra {
+  display: none;
+}
+.timer-task {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+.timer-float button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--color-floating-border, var(--color-field-border));
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.timer-float .timer-float__primary {
+  min-width: 4.5rem;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+.timer-float button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.timer-float__notice {
+  padding: 0.75rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.timer-float__notice a,
+.timer-float--restore a {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.timer-float__notice button {
+  margin-top: 0.5rem;
+}
+.timer-float__notice--audio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.timer-float .timer-float__notice--audio button {
+  margin: 0;
+  padding: 0 0.25rem;
+  border: 0;
+  color: var(--color-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.timer-task-dialog {
+  width: min(100% - 2rem, 27rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--color-dialog-border, var(--color-border));
+  border-radius: 1rem;
+  background: var(--color-dialog-surface, var(--color-surface));
+  color: var(--color-text);
+  box-shadow: 0 0.75rem 2rem #0004;
+}
+.timer-task-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-canvas) 75%, transparent);
+}
+.timer-task-dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.timer-task-dialog p {
+  margin: 0.75rem 0 1.25rem;
+  color: var(--color-muted);
+}
+.timer-task-dialog label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  font-weight: 700;
+}
+.timer-task-dialog input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+}
+.timer-task-dialog .timer-task-dialog__error {
+  margin: 0.4rem 0 0;
+  color: var(--color-error);
+}
+.timer-task-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.timer-task-dialog__actions button {
+  min-height: 2.75rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.timer-task-dialog__actions .timer-task-dialog__primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+@media (max-width: 719px) {
+  .timer-float {
+    gap: 0.25rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.85rem;
+  }
+  .timer-float__header {
+    min-height: 2rem;
+  }
+  .timer-float__link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+  }
+  .timer-float__details strong {
+    font-size: 1.55rem;
+  }
+  .timer-float__details .timer-task,
+  .timer-float__actions {
+    display: none;
+  }
+  .timer-float__mobile-actions {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .timer-float__mobile-extra:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .timer-float__mobile-extra button {
+    margin-left: auto;
+  }
+}

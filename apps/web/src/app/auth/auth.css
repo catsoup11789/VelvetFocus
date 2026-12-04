@@ -53,6 +53,7 @@
   align-items: center;
   justify-content: center;
   padding: 2rem 1rem 1.5rem;
+  background: radial-gradient(ellipse at center, var(--color-auth-glow, transparent), transparent 70%);
 }
 
 .auth-kicker {
@@ -71,9 +72,9 @@
   flex-direction: column;
   align-items: center;
   padding: 1.5rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-dialog-border, var(--color-border));
   border-radius: 1.25rem;
-  background-color: var(--color-surface);
+  background-color: var(--color-auth-surface, var(--color-surface));
 }
 
 .auth-card__mark {
@@ -117,7 +118,7 @@
   margin-bottom: 1.25rem;
   padding: 0.25rem;
   border-radius: 0.75rem;
-  background-color: var(--color-field);
+  background-color: var(--color-auth-tabs, var(--color-field));
 }
 
 .auth-switch a {
@@ -132,7 +133,7 @@
 }
 
 .auth-switch__option--active {
-  background-color: var(--color-surface-raised);
+  background-color: var(--color-auth-selected, var(--color-surface-raised));
   color: var(--color-text) !important;
 }
 
@@ -168,12 +169,10 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.65rem 0.8rem;
-  border: 1px solid var(--color-field-border);
-  border-radius: 0.55rem;
-  background-color: var(--color-field);
-  color: var(--color-text);
   font: inherit;
   font-size: 0.78rem;
+  background-color: var(--color-auth-input, var(--color-field));
+  border-color: var(--color-auth-input-border, var(--color-field-border));
 }
 
 .auth-field input[aria-invalid='true'] {

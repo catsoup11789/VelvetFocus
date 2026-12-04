@@ -1,0 +1,46 @@
+.segmented {
+  display: flex;
+  padding: 0.2rem;
+  border-radius: 0.65rem;
+  background: var(--color-timer-segment, var(--color-field));
+}
+.segmented button {
+  flex: 1;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--color-timer-inactive, transparent);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  transition: box-shadow 150ms ease;
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--color-timer-selected, var(--color-surface-raised));
+  color: var(--color-accent);
+  font-weight: 700;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-canvas) 30%, transparent);
+}
+@media (hover: hover) and (forced-colors: none) {
+  .segmented button:not(:disabled, [aria-pressed='true']):hover,
+  .audio-mode .segmented button:not(:disabled, [aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+    box-shadow: none;
+  }
+}
+.segmented button:focus-visible {
+  outline-offset: -0.1875rem;
+}
+.timer-panel > .segmented {
+  max-width: 25rem;
+  margin: 0 auto;
+}
+.audio-mode .segmented {
+  margin-top: 0.4rem;
+  background: var(--color-audio-control, var(--color-field));
+}
+.audio-mode .segmented button {
+  background: var(--color-audio-inactive, transparent);
+}
+.audio-mode .segmented button[aria-pressed='true'] {
+  background: var(--color-audio-selected, var(--color-surface-raised));
+}

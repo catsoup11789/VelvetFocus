@@ -1,6 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { FocusTimerService } from '../core/focus/focus-timer.service';
 
 @Component({
   selector: 'app-site-header',
@@ -14,24 +15,24 @@ import { AuthService } from '../core/auth/auth.service';
         </a>
         <nav class="site-nav" aria-label="Main navigation">
           <a routerLink="/focus" [attr.aria-current]="active() === 'focus' ? 'page' : null"
-            >Focus</a
+            ><svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg><span>Focus</span></a
           >
           <a routerLink="/history" [attr.aria-current]="active() === 'history' ? 'page' : null">
-            <span class="site-nav__desktop">Session history</span
+            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM8 3v4M16 3v4M5 9h14M8 13h3M8 16h6" /></svg><span class="site-nav__desktop">Session history</span
             ><span class="site-nav__mobile">History</span>
           </a>
-          <a routerLink="/stats" [attr.aria-current]="active() === 'stats' ? 'page' : null">Stats</a>
-          <a
-            routerLink="/preferences"
-            [attr.aria-current]="active() === 'preferences' ? 'page' : null"
-          >
-            <span class="site-nav__desktop">Preferences</span
-            ><span class="site-nav__mobile">Profile</span>
-          </a>
+          <a routerLink="/stats" [attr.aria-current]="active() === 'stats' ? 'page' : null"><svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17v-5M12 17V5M18 17V9" /></svg><span>Stats</span></a>
         </nav>
-        <button class="site-sign-out" type="button" aria-label="Sign out" (click)="signOut()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-        </button>
+        <div class="site-account">
+          <a class="site-preferences" routerLink="/preferences"
+            [attr.aria-current]="active() === 'preferences' ? 'page' : null">
+            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span class="site-nav__desktop">Preferences</span><span class="site-nav__mobile">Profile</span>
+          </a>
+          <button class="site-sign-out" type="button" (click)="signOut()">
+            <span>Sign out</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </button>
+        </div>
       </div>
     </header>
   `,
@@ -40,9 +41,12 @@ export class SiteHeaderComponent {
   readonly active = input.required<'focus' | 'history' | 'stats' | 'preferences'>();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly timer = inject(FocusTimerService);
 
   signOut(): void {
+    this.timer.pause();
     this.auth.signOut();
+    this.timer.tick();
     void this.router.navigate(['/auth/login']);
   }
 }
