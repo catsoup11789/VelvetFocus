@@ -58,4 +58,6 @@ npm run dev:api
 
 The browser test command checks authentication and profile screens at phone, tablet, desktop, and 320px widths, including axe accessibility and keyboard-flow checks.
 
+Session-history API integration tests can be run with `TEST_MONGODB_URI` set to a local MongoDB server; they create and remove a uniquely named test database. For example: `TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test --workspace @velvetfocus/api`.
+
 See [the design reference notes](docs/design-reference.md) before implementing any screen. The desktop and mobile Figma prototypes are the required visual source of truth.

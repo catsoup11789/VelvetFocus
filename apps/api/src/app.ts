@@ -4,6 +4,7 @@ import { isDatabaseReady } from './database.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createCategoriesRouter } from './routes/categories.routes.js';
 import { createUsersRouter } from './routes/users.routes.js';
+import { createSessionsRouter } from './routes/sessions.routes.js';
 import type { PasswordResetService } from './password-reset.service.js';
 
 export function createApp(
@@ -34,6 +35,7 @@ export function createApp(
   app.use('/api/auth', createAuthRouter(jwtSecret, passwordResetService));
   app.use('/api/users', createUsersRouter(jwtSecret));
   app.use('/api/user/categories', createCategoriesRouter(jwtSecret));
+  app.use('/api/sessions', createSessionsRouter(jwtSecret));
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
 

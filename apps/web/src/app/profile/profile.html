@@ -1,27 +1,4 @@
-<header class="profile-header">
-  <div class="profile-header__inner">
-    <a class="profile-brand" routerLink="/preferences">
-      <span class="profile-brand__mark" aria-hidden="true"></span>
-      <span>VelvetFocus</span>
-    </a>
-    <nav class="profile-nav" aria-label="Main navigation">
-      <span class="profile-nav__upcoming" aria-disabled="true">Focus</span>
-      <span class="profile-nav__upcoming" aria-disabled="true">Session history</span>
-      <span class="profile-nav__upcoming" aria-disabled="true">Stats</span>
-      <a class="profile-nav__desktop-active" routerLink="/preferences" aria-current="page">
-        Preferences
-      </a>
-      <a class="profile-nav__mobile-active" routerLink="/preferences" aria-current="page">
-        Profile
-      </a>
-    </nav>
-    <button class="profile-sign-out" type="button" aria-label="Sign out" (click)="signOut()">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 17 17 7M8 7h9v9" />
-      </svg>
-    </button>
-  </div>
-</header>
+<app-site-header active="preferences" />
 
 <main class="profile-main">
   <div class="profile-title">

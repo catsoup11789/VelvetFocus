@@ -1,0 +1,327 @@
+<app-site-header active="history" />
+<main class="history-main">
+  <div class="history-heading">
+    <div>
+      <h1>Your focus, on record.</h1>
+      <p>A tracklist of the time you’ve made for what matters.</p>
+    </div>
+    <button
+      class="history-button history-add history-add--desktop"
+      type="button"
+      (click)="openEditor(undefined, $event)"
+    >
+      + &nbsp; Add Manual Session
+    </button>
+  </div>
+  <form class="history-filters" [formGroup]="filters" aria-label="Filter sessions">
+    <div class="history-field">
+      <label for="history-search">Search by task name</label
+      ><input
+        id="history-search"
+        type="search"
+        formControlName="q"
+        maxlength="100"
+        placeholder="Search by task name"
+      />
+    </div>
+    <div class="history-field">
+      <label for="history-category-filter">Category</label
+      ><select id="history-category-filter" formControlName="category">
+        <option value="">All categories</option>
+        <option value="General">General</option>
+        @for (category of categories(); track category) {
+          @if (category !== 'General') {
+            <option [value]="category">{{ category }}</option>
+          }
+        }
+      </select>
+    </div>
+    <div class="history-field">
+      <label for="history-range">Date range</label
+      ><select id="history-range" formControlName="range">
+        <option value="all">All dates</option>
+        <option value="week">This week</option>
+        <option value="last-week">Last week</option>
+        <option value="custom">Choose dates</option>
+      </select>
+    </div>
+    @if (filters.controls.range.value === 'custom') {
+      <div class="history-field">
+        <label for="history-from">From date</label
+        ><input id="history-from" type="date" formControlName="from" />
+      </div>
+      <div class="history-field">
+        <label for="history-to">To date</label
+        ><input id="history-to" type="date" formControlName="to" />
+      </div>
+    }
+  </form>
+
+  <button
+    class="history-button history-add history-add--mobile"
+    type="button"
+    (click)="openEditor(undefined, $event)"
+  >
+    + &nbsp; Add Manual Session
+  </button>
+  <p class="history-status" role="status" aria-live="polite">{{ status() }}</p>
+
+  @if (loadError()) {
+    <section class="history-error" role="alert" aria-labelledby="history-error-heading">
+      <h2 id="history-error-heading">Sessions didn’t load.</h2>
+      <p>{{ loadError() }}</p>
+      <button class="history-button history-button--secondary" type="button" (click)="reload()">
+        Try again
+      </button>
+    </section>
+  }
+  @if (actionError() && !dialog()?.nativeElement?.open) {
+    <p class="history-error" role="alert">{{ actionError() }}</p>
+  }
+  <p class="history-loading" role="status">
+    {{ loading() ? (page() ? 'Refreshing sessions…' : 'Loading sessions…') : '' }}
+  </p>
+  @if (page(); as result) {
+    <div class="history-summary">
+      <h2>Sessions</h2>
+      <p>
+        {{ result.total }} {{ result.total === 1 ? 'session' : 'sessions' }} &nbsp; / &nbsp;
+        {{ duration(result.totalMinutes) }} focused
+      </p>
+    </div>
+    @if (result.total === 0 && !loading()) {
+      <section class="history-empty">
+        @if (hasFilters()) {
+          <h2>No sessions match these filters.</h2>
+          <p>Change your search or dates to see more sessions.</p>
+          <button
+            type="button"
+            class="history-button history-button--secondary"
+            (click)="clearFilters()"
+          >
+            Clear filters
+          </button>
+        } @else {
+          <h2>No sessions yet.</h2>
+          <p>Add a manual session to start your history.</p>
+        }
+      </section>
+    } @else if (result.sessions.length) {
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Date</th>
+              <th scope="col">Task name</th>
+              <th scope="col">Category</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (session of result.sessions; track session.id; let i = $index) {
+              <tr>
+                <td>{{ (result.page - 1) * result.limit + i + 1 }}</td>
+                <td>{{ session.completedAt | date: 'MMM d · HH:mm' }}</td>
+                <td>{{ session.taskName }}</td>
+                <td>
+                  <span [class]="tagClass(session.category)">{{ session.category }}</span>
+                </td>
+                <td>{{ session.durationMinutes }} min</td>
+                <td>{{ session.notes || '—' }}</td>
+                <td>
+                  <div class="history-actions">
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Edit ' + session.taskName"
+                      (click)="openEditor(session, $event)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9-13 4 4" /></svg>
+                      <span>Edit</span></button
+                    ><button
+                      type="button"
+                      [attr.aria-label]="'Delete ' + session.taskName"
+                      (click)="remove(session)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 10v7m4-7v7" /></svg>
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="history-cards">
+        @for (session of result.sessions; track session.id; let i = $index) {
+          <article class="history-card">
+            <div class="history-card__top">
+              <time [attr.datetime]="session.completedAt">{{
+                session.completedAt | date: 'MMM d · HH:mm'
+              }}</time
+              ><span>{{ session.durationMinutes }} min</span>
+            </div>
+            <h3>{{ session.taskName }}</h3>
+            <span [class]="tagClass(session.category)">{{ session.category }}</span>
+            <p>Notes: {{ session.notes || 'None' }}</p>
+            <div class="history-card__bottom">
+              <span>{{ (result.page - 1) * result.limit + i + 1 }}</span>
+              <div class="history-actions">
+              <button
+                type="button"
+                [attr.aria-label]="'Edit ' + session.taskName"
+                (click)="openEditor(session, $event)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9-13 4 4" /></svg>
+                <span>Edit</span></button
+              ><button
+                type="button"
+                [attr.aria-label]="'Delete ' + session.taskName"
+                (click)="remove(session)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 10v7m4-7v7" /></svg>
+                <span>Delete</span>
+              </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+      <nav class="history-pagination" aria-label="Session pages">
+        <span
+          >Showing {{ (result.page - 1) * result.limit + 1 }}–{{
+            (result.page - 1) * result.limit + result.sessions.length
+          }}
+          of {{ result.total }} sessions</span
+        >
+        <div>
+          <button
+            type="button"
+            [disabled]="result.page <= 1 || loading()"
+            (click)="changePage(result.page - 1)"
+          >
+            Previous</button
+          ><span>Page {{ result.page }} of {{ totalPages() }}</span
+          ><button
+            type="button"
+            [disabled]="result.page >= totalPages() || loading()"
+            (click)="changePage(result.page + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </nav>
+    }
+  }
+
+  <dialog
+    #editor
+    class="history-dialog"
+    aria-labelledby="history-dialog-title"
+    (close)="onDialogClose()"
+    (cancel)="onDialogCancel($event)"
+  >
+    <form class="history-editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 id="history-dialog-title">{{ editing() ? 'Edit session' : 'Add manual session' }}</h2>
+      <p>Record the time you made for your task.</p>
+      @if (actionError()) {
+        <p class="history-error" role="alert">{{ actionError() }}</p>
+      }
+      <div class="history-field">
+        <label for="history-task">Task name (required)</label
+        ><input
+          id="history-task"
+          formControlName="taskName"
+          maxlength="100"
+          required
+          autofocus
+          [attr.aria-invalid]="fieldError('taskName')"
+          [attr.aria-describedby]="fieldError('taskName') ? 'history-task-error' : null"
+        />
+        @if (fieldError('taskName')) {
+          <p id="history-task-error" class="history-field-error">
+            Enter a task name, up to 100 characters.
+          </p>
+        }
+      </div>
+      <div class="history-field">
+        <label for="history-session-category">Category (required)</label
+        ><select
+          id="history-session-category"
+          formControlName="category"
+          required
+          [attr.aria-invalid]="fieldError('category')"
+          [attr.aria-describedby]="fieldError('category') ? 'history-category-error' : null"
+        >
+          <option value="General">General</option>
+          @for (category of categories(); track category) {
+            @if (category !== 'General') {
+              <option [value]="category">{{ category }}</option>
+            }
+          }
+          @if (editing(); as current) {
+            @if (current.category !== 'General' && !categories().includes(current.category)) {
+              <option [value]="current.category">{{ current.category }}</option>
+            }
+          }
+        </select>
+        @if (fieldError('category')) {
+          <p id="history-category-error" class="history-field-error">Choose a category.</p>
+        }
+      </div>
+      <div class="history-field">
+        <label for="history-duration">Duration in minutes (required)</label
+        ><input
+          id="history-duration"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="240"
+          step="1"
+          required
+          formControlName="durationMinutes"
+          [attr.aria-invalid]="fieldError('durationMinutes')"
+          [attr.aria-describedby]="fieldError('durationMinutes') ? 'history-duration-error' : null"
+        />
+        @if (fieldError('durationMinutes')) {
+          <p id="history-duration-error" class="history-field-error">
+            Enter a whole number from 1 to 240 minutes.
+          </p>
+        }
+      </div>
+      <div class="history-field">
+        <label for="history-date">Date and time (required)</label
+        ><input
+          id="history-date"
+          type="datetime-local"
+          required
+          formControlName="completedAt"
+          [attr.aria-invalid]="fieldError('completedAt')"
+          [attr.aria-describedby]="fieldError('completedAt') ? 'history-date-error' : null"
+        />
+        @if (fieldError('completedAt')) {
+          <p id="history-date-error" class="history-field-error">Enter a valid date and time.</p>
+        }
+      </div>
+      <div class="history-field">
+        <label for="history-notes">Notes (optional)</label
+        ><textarea id="history-notes" maxlength="500" formControlName="notes"></textarea>
+      </div>
+      <div class="history-editor__actions">
+        <button
+          type="button"
+          class="history-button history-button--secondary"
+          [disabled]="saving()"
+          (click)="closeEditor()"
+        >
+          Cancel</button
+        ><button class="history-button" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : 'Save session' }}
+        </button>
+      </div>
+    </form>
+  </dialog>
+</main>

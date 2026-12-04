@@ -1,7 +1,7 @@
 import { afterNextRender, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { SiteHeaderComponent } from '../shared/site-header.component';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
@@ -11,7 +11,7 @@ import type { AudioMode, UserSummary } from '../core/auth/user.types';
 type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes';
 
 @Component({
-  imports: [LiveStatusComponent, ReactiveFormsModule, RouterLink],
+  imports: [LiveStatusComponent, ReactiveFormsModule, SiteHeaderComponent],
   selector: 'app-profile',
   styleUrl: './profile.css',
   templateUrl: './profile.html',
@@ -19,7 +19,6 @@ type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinut
 export class ProfileComponent {
   private readonly authService = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -249,8 +248,4 @@ export class ProfileComponent {
     return `profile-category-chip ${variant}`;
   }
 
-  signOut(): void {
-    this.authService.signOut();
-    void this.router.navigate(['/auth/login']);
-  }
 }

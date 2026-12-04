@@ -1,0 +1,115 @@
+.site-header {
+  border-bottom: 1px solid var(--color-border);
+}
+.site-header__inner {
+  display: grid;
+  min-height: 4.5rem;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding-inline: clamp(1rem, 3.5vw, 2.5rem);
+}
+.site-brand {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.site-brand__mark {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--color-text) 0 16%,
+    var(--color-surface-raised) 18% 53%,
+    var(--color-accent) 56% 100%
+  );
+}
+.site-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 3vw, 2.75rem);
+  white-space: nowrap;
+}
+.site-nav > a,
+.site-nav > span {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.85rem;
+  border-radius: 0.65rem;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  text-decoration: none;
+}
+.site-nav a[aria-current='page'] {
+  background: var(--color-surface-raised);
+  color: var(--color-accent);
+}
+.site-nav__mobile {
+  display: none;
+}
+.site-sign-out {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  justify-self: end;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.site-sign-out svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+@media (max-width: 999px) {
+  .site-header__inner {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'brand signout' 'nav nav';
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+  }
+  .site-brand {
+    grid-area: brand;
+  }
+  .site-nav {
+    grid-area: nav;
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+  .site-sign-out {
+    grid-area: signout;
+  }
+  .site-nav > a,
+  .site-nav > span {
+    padding-inline: 0.55rem;
+  }
+}
+@media (max-width: 719px) {
+  .site-nav__desktop {
+    display: none;
+  }
+  .site-nav__mobile {
+    display: inline;
+  }
+}
+@media (pointer: coarse) {
+  .site-nav > a,
+  .site-sign-out {
+    min-height: 2.75rem;
+  }
+}
