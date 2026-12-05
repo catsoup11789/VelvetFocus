@@ -127,7 +127,7 @@ export class ProfileComponent {
     this.saveError.set('');
     if (this.preferencesForm.invalid) {
       this.preferencesForm.markAllAsTouched();
-      this.statusMessage.set('Fix the highlighted fields before saving.');
+      this.statusMessage.set('Please check the highlighted fields before saving.');
       const fields = [
         ['focusMinutes', 'profile-focus-minutes'],
         ['shortBreakMinutes', 'profile-short-break'],

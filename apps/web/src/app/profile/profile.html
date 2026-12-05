@@ -39,7 +39,7 @@
         </div>
         <section class="profile-panel" aria-labelledby="profile-timer-title">
           <h2 id="profile-timer-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>Timer Durations</h2>
-          <p>Choose the default length of your focus sessions and breaks.</p>
+          <p>Set the usual length of your focus sessions and breaks.</p>
 
           <div class="profile-duration-grid">
             <div class="profile-field">
@@ -150,7 +150,7 @@
               </button>
             </div>
             @if (preferencesForm.controls.selectedTrack.value === 'random') {
-              <p class="profile-help">A track is chosen when each focus session starts. Select a track to preview it.</p>
+              <p class="profile-help">We’ll pick a track when each focus session starts. Choose a track to hear a preview.</p>
             }
             @if (audio.previewError()) {
               <p class="profile-field__error" role="alert">{{ audio.previewError() }}</p>
@@ -158,7 +158,7 @@
           </div>
 
           <fieldset class="profile-audio-mode">
-            <legend>Playback behavior</legend>
+            <legend>When to play</legend>
             <label>
               <input type="radio" value="focus" formControlName="audioMode" />
               <span>Play During Focus</span>
@@ -180,7 +180,7 @@
 
         <div class="profile-save-row">
           <p>
-            Save your timer and audio defaults to your account for use across devices.
+            Save your timer and audio defaults to use them across devices.
           </p>
           <button class="profile-button" type="submit" [disabled]="savingPreferences()">
             {{ savingPreferences() ? 'Saving…' : 'Save Preferences' }}
@@ -191,7 +191,7 @@
       <section class="profile-panel completion-settings" aria-labelledby="completion-title">
         <fieldset>
           <legend><h2 id="completion-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v4L6 16ZM10 19h4" /></svg>Timer completion alerts</h2></legend>
-          <p class="completion-settings__intro">Choose how you’d like to be notified when a timer ends.</p>
+          <p class="completion-settings__intro">Choose how you’d like to know when your timer ends.</p>
           <div class="completion-settings__options">
             <label class="completion-option">
               <input #chime type="checkbox" aria-label="Play a gentle chime"
@@ -211,13 +211,13 @@
             </label>
           </div>
           @if (alerts.error()) { <p class="completion-settings__error" role="alert">{{ alerts.error() }}</p> }
-          <p class="completion-settings__note">Changes save immediately in this browser, not to your account.</p>
+          <p class="completion-settings__note">These changes save right away in this browser, not to your account.</p>
         </fieldset>
       </section>
 
       <section class="profile-panel profile-categories" aria-labelledby="profile-categories-title">
         <h2 id="profile-categories-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h8l8 8-7 7-9-9V5Z" /><circle cx="8" cy="9" r="1" /></svg>Categories</h2>
-        <p>Organize your sessions with tags. Changes to categories are saved immediately.</p>
+        <p>Organize your sessions with tags. Category changes are saved right away.</p>
 
         <div class="profile-category-form profile-field" [formGroup]="categoryForm">
           <label for="profile-new-category">New tag</label>
@@ -247,7 +247,7 @@
         }
         @if (profile.categories.length === 0) {
           <p class="profile-empty">
-            No saved categories yet. Add a tag above to organize your focus sessions.
+            No saved categories yet. Add a tag above to make your sessions easier to find.
           </p>
         } @else {
           <ul class="profile-category-list" aria-label="Saved categories">

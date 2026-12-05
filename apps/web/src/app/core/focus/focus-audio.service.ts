@@ -42,12 +42,12 @@ export class FocusAudioService {
     this.player.volume = this.volume() / 100;
     this.player.addEventListener('play', () => this.playing.set(!this.player.paused));
     this.player.addEventListener('pause', () => this.playing.set(!this.player.paused));
-    this.player.addEventListener('error', () => this.error.set('Audio could not be loaded.'));
+    this.player.addEventListener('error', () => this.error.set('Audio didn’t load.'));
     this.previewPlayer.addEventListener('ended', () => this.stopPreview());
     this.previewPlayer.addEventListener('error', () => {
       if (!this.previewing()) return;
       this.stopPreview();
-      this.previewError.set('The track preview could not be loaded.');
+      this.previewError.set('We couldn’t load the track preview. Try again.');
     });
 
     effect(() => {
@@ -155,7 +155,7 @@ export class FocusAudioService {
     } catch {
       if (request === this.previewRequest) {
         this.stopPreview();
-        this.previewError.set('The track preview could not start.');
+        this.previewError.set('We couldn’t start the track preview. Try again.');
       }
     }
   }
@@ -239,7 +239,7 @@ export class FocusAudioService {
     } catch {
       if (request === this.playRequest) {
         this.wantsPlayback = false;
-        this.error.set('Audio could not start.');
+        this.error.set('Audio didn’t start.');
       }
       return false;
     }

@@ -320,7 +320,7 @@ test('focus cycle explains progress and the next timer', async ({ page }) => {
   const cycle = page.locator('.timer-cycle');
   await expect(cycle).toContainText('Focus session 1 of 4');
   await expect(cycle).toContainText('Short break next');
-  await expect(cycle).toContainText('A longer break follows every 4 completed focus sessions.');
+  await expect(cycle).toContainText('After every 4 completed focus sessions, it’s time for a longer break.');
   await expect(cycle.locator('.timer-cycle__step--completed')).toHaveCount(0);
   await expect(cycle.locator('.timer-cycle__step--current')).toHaveCount(1);
   await page.getByLabel('Task name').fill('Cycle');
@@ -715,7 +715,7 @@ test('preferences reports preview playback failures', async ({ page }) => {
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
   await page.goto('/preferences');
   await page.getByRole('button', { name: 'Preview track' }).click();
-  await expect(page.getByRole('alert')).toContainText('The track preview could not start.');
+  await expect(page.getByRole('alert')).toContainText('We couldn’t start the track preview. Try again.');
   await expect(page.getByRole('button', { name: 'Preview track' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Default track' }).click();
   await page.getByRole('option', { name: 'Moonlit Moss' }).click();
@@ -834,7 +834,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
   await page.getByLabel('Task name').fill('Blocked audio');
   await page.getByRole('button', { name: /start/i }).click();
   const alert = page.getByRole('region', { name: 'Lo-fi radio' }).getByRole('alert');
-  await expect(alert).toContainText('Audio could not start');
+  await expect(alert).toContainText('Audio didn’t start.');
   await expect(alert).toHaveCSS('font-weight', '600');
   await expect(alert).toHaveCSS('border-top-style', 'solid');
   await page.addScriptTag({ content: axe.source });
@@ -850,7 +850,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
   }
   await page.getByRole('link', { name: /view session history/i }).click();
   const timer = page.getByRole('complementary', { name: 'Current timer' });
-  await expect(timer.getByRole('alert')).toContainText('Audio could not start');
+  await expect(timer.getByRole('alert')).toContainText('Audio didn’t start.');
   const retry = timer.getByRole('button', { name: 'Retry audio' });
   await expect(retry).toBeVisible();
   for (const width of [320, 1440]) {
@@ -867,7 +867,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
     }).toBeLessThan(1);
   }
   await retry.click();
-  await expect(timer.getByRole('alert')).toContainText('Audio could not start');
+  await expect(timer.getByRole('alert')).toContainText('Audio didn’t start.');
   await expect(retry).toBeFocused();
   await page.setViewportSize({ width: 320, height: 812 });
   const timerBox = (await timer.boundingBox())!;
@@ -907,7 +907,7 @@ test('timer confirmations support cancellation, keyboard focus, and both themes'
   const reset = page.getByRole('button', { name: 'Reset', exact: true });
   await reset.click();
   const dialog = page.getByRole('alertdialog', { name: 'Reset this timer?' });
-  await expect(dialog).toContainText('Current progress will be lost.');
+  await expect(dialog).toContainText('Your current progress will be lost.');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Reset timer' })).toBeFocused();

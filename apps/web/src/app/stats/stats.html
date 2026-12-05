@@ -45,7 +45,7 @@
     <section class="stats-summary" aria-labelledby="stats-summary-title">
     <div class="stats-section-heading">
       <h2 id="stats-summary-title">Week at a glance</h2>
-      <p>Your focus summary for the selected week.</p>
+      <p>A little snapshot of your focus this week.</p>
     </div>
     <div class="stats-metrics">
       <section class="stats-panel stats-metric stats-metric--hours">
@@ -91,12 +91,12 @@
     <section class="stats-breakdown" aria-labelledby="stats-breakdown-title">
     <div class="stats-section-heading">
       <h2 id="stats-breakdown-title">Explore your focus</h2>
-      <p>See how your time was distributed across days and categories.</p>
+      <p>See how your focus time adds up across days and categories.</p>
     </div>
     <div class="stats-charts">
       <section class="stats-panel chart-panel" aria-labelledby="daily-title">
         <h3 id="daily-title">Your week in focus</h3>
-        <p>Daily focus minutes for the selected week</p>
+        <p>Your focus minutes, day by day</p>
         @if (result.sessionCount) {
           <div class="bar-chart" aria-hidden="true">
             <div class="bar-chart__axis">
@@ -134,7 +134,7 @@
       </section>
       <section class="stats-panel chart-panel" aria-labelledby="category-title">
         <h3 id="category-title">What you made time for</h3>
-        <p>Hours focused · preset + custom tags</p>
+        <p>Focus time across your categories</p>
         @if (result.sessionCount) {
           <div class="donut-wrap" aria-hidden="true">
             <svg viewBox="0 0 42 42" class="donut">
@@ -182,7 +182,7 @@
             {{ topDay().minutes }} minutes, one session at a time.
           </p>
         } @else {
-          <p>Every session is a step toward your next rhythm.</p>
+          <p>Whenever you’re ready, your next session is a fresh start.</p>
         }
       </div>
       <a routerLink="/focus">Back to focus →</a>

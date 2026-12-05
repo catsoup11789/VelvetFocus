@@ -353,7 +353,7 @@ export class HistoryComponent {
         error: (error: unknown) => {
           this.status.set('');
           this.actionError.set(
-            apiErrorMessage(error, 'The session could not be saved. Try again.'),
+            apiErrorMessage(error, 'We couldn’t save your session. Try again.'),
           );
         },
       });
@@ -383,7 +383,7 @@ export class HistoryComponent {
         error: (error: unknown) => {
           this.status.set('');
           this.actionError.set(
-            apiErrorMessage(error, 'The session could not be deleted. Try again.'),
+            apiErrorMessage(error, 'We couldn’t delete your session. Try again.'),
           );
         },
       });

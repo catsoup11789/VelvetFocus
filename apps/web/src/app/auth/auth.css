@@ -256,14 +256,6 @@ button.auth-inline-link {
   font-size: 0.9075rem;
 }
 
-.auth-demo-note {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.847rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
 .auth-primary {
   display: flex;
   width: 100%;

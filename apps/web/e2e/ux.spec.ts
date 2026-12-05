@@ -860,7 +860,7 @@ test('completion alert options remain clear and keyboard accessible', async ({ p
   const notifications = page.getByRole('checkbox', { name: 'Show browser notifications' });
   await expect(chime).not.toBeChecked();
   await expect(notifications).not.toBeChecked();
-  await expect(page.getByText('Changes save immediately in this browser, not to your account.')).toBeVisible();
+  await expect(page.getByText('These changes save right away in this browser, not to your account.')).toBeVisible();
   const minutes = page.getByLabel('Focus Minutes (required)');
   await minutes.fill('30');
   await chime.focus();
@@ -955,7 +955,7 @@ test('timer restores after refresh and reports when the enabled chime cannot pla
     expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(timerBox!.y);
   }
   expect(await page.evaluate(() => (window as Window & { chimeCount?: number }).chimeCount ?? 0)).toBe(0);
-  await expect(timer.getByRole('alert')).toContainText('chime could not play');
+  await expect(timer.getByRole('alert')).toContainText('We couldn’t play the chime');
 });
 
 for (const fail of [false, true]) {
@@ -994,6 +994,6 @@ for (const fail of [false, true]) {
     await page.clock.fastForward('01:01');
     await expect(page.locator('app-toast').getByRole('status')).toContainText('Session saved.');
     expect(await page.evaluate(() => (window as Window & { chimeCount?: number }).chimeCount ?? 0)).toBe(fail ? 0 : 1);
-    if (fail) await expect(page.getByRole('alert')).toContainText('chime could not play');
+    if (fail) await expect(page.getByRole('alert')).toContainText('We couldn’t play the chime');
   });
 }

@@ -131,7 +131,7 @@ export class FocusComponent {
       .subscribe({
         next: (page) => this.today.set(page),
         error: (error: unknown) =>
-          this.todayError.set(apiErrorMessage(error, 'Today’s sessions could not be loaded.')),
+          this.todayError.set(apiErrorMessage(error, 'We couldn’t load today’s sessions. Try again.')),
       });
   }
 
@@ -200,7 +200,7 @@ export class FocusComponent {
     title: string,
     confirmLabel: string,
     previous: NonNullable<ReturnType<FocusTimerService['state']>>,
-    message = 'Current progress will be lost.',
+    message = 'Your current progress will be lost.',
   ): Promise<boolean> {
     const confirmed = await this.confirmations.confirm({
       title,
@@ -236,7 +236,7 @@ export class FocusComponent {
           afterNextRender(() => document.getElementById('focus-category')?.focus(), { injector: this.injector });
         },
         error: (error: unknown) =>
-          this.categoryError.set(apiErrorMessage(error, 'Couldn’t add the category. Try again.')),
+          this.categoryError.set(apiErrorMessage(error, 'We couldn’t add that category. Try again.')),
       });
   }
 

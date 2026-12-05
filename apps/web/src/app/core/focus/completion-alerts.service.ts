@@ -14,7 +14,7 @@ export class CompletionAlertsService {
         this.context ??= new AudioContext();
         await this.context.resume();
       } catch {
-        this.error.set('The chime could not be enabled in this browser.');
+        this.error.set('We couldn’t turn on the chime in this browser.');
         return;
       }
     }
@@ -26,7 +26,7 @@ export class CompletionAlertsService {
     this.error.set('');
     if (enabled) {
       if (!('Notification' in window)) {
-        this.error.set('Browser notifications are not supported here.');
+        this.error.set('This browser doesn’t support notifications.');
         return;
       }
       try {
@@ -37,7 +37,7 @@ export class CompletionAlertsService {
           return;
         }
       } catch {
-        this.error.set('Browser notifications could not be enabled.');
+        this.error.set('We couldn’t turn on browser notifications. Try again.');
         return;
       }
     }
@@ -53,7 +53,7 @@ export class CompletionAlertsService {
     const text = mode === 'focus' ? 'Focus complete. Your break is ready.' : 'Break complete. Your next focus session is ready.';
     if (this.chime()) {
       if (!this.context || this.context.state !== 'running') {
-        this.error.set('The completion chime could not play. Enable it again to retry.');
+        this.error.set('We couldn’t play the chime. Turn it on again to retry.');
       } else {
         try {
           const oscillator = this.context.createOscillator();
@@ -65,7 +65,7 @@ export class CompletionAlertsService {
           oscillator.start();
           oscillator.stop(this.context.currentTime + 0.6);
         } catch {
-          this.error.set('The completion chime could not play. Enable it again to retry.');
+          this.error.set('We couldn’t play the chime. Turn it on again to retry.');
         }
       }
     }
@@ -74,7 +74,7 @@ export class CompletionAlertsService {
         try {
           new Notification('VelvetFocus', { body: text });
         } catch {
-          this.error.set('The browser could not show the completion notification.');
+          this.error.set('Your browser couldn’t show the timer notification.');
         }
       } else {
         this.error.set('Completion notifications are blocked. Check your browser settings.');

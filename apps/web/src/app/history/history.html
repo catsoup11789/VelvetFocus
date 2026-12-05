@@ -120,10 +120,10 @@
       <section class="history-empty">
         @if (hasFilters()) {
           <h2>No sessions match these filters.</h2>
-          <p>Change your search or dates to see more sessions.</p>
+          <p>Try changing your search, category, or dates to see more sessions.</p>
         } @else {
           <h2>No sessions yet.</h2>
-          <p>Add a manual session to start your history.</p>
+          <p>Complete a focus session or add one here to start your history.</p>
         }
       </section>
     } @else if (result.sessions.length) {
@@ -279,7 +279,7 @@
   >
     <form class="history-editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <h2 id="history-dialog-title">{{ editing() ? 'Edit session' : 'Add manual session' }}</h2>
-      <p>Record the time you made for your task.</p>
+      <p>{{ editing() ? 'Update the details of your session.' : 'Add the time you made for your task.' }}</p>
       @if (actionError()) {
         <p class="history-error" role="alert">{{ actionError() }}</p>
       }

@@ -116,7 +116,7 @@ export class AuthComponent {
   confirmPasswordError(): string {
     return this.form.controls.confirmPassword.value.length === 0
       ? 'Confirm your new password.'
-      : 'The passwords do not match.';
+      : 'Those passwords don’t match yet. Try again.';
   }
 
   togglePassword(): void {

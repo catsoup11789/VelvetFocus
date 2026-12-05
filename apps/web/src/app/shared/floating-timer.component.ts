@@ -153,7 +153,7 @@ export class FloatingTimerComponent {
     if (this.auth.isAuthenticated() && !this.auth.currentUser() &&
         Object.keys(sessionStorage).some((key) => key.startsWith('velvetfocus.timer.'))) {
       this.auth.getProfile().subscribe({
-        error: () => this.timer.restoreError.set('Your timer could not be restored. Open Focus and retry.'),
+        error: () => this.timer.restoreError.set('We couldn’t restore your timer. Open Focus and try again.'),
       });
     }
   }
@@ -211,7 +211,7 @@ export class FloatingTimerComponent {
     if (!state || state.pending) return;
     if (state.deadline || state.remainingMs < state.durationMs) {
       const confirmed = await this.confirmations.confirm({
-        title: 'Reset this timer?', message: 'Current progress will be lost.', confirmLabel: 'Reset timer',
+        title: 'Reset this timer?', message: 'Your current progress will be lost.', confirmLabel: 'Reset timer',
       });
       const current = this.timer.state();
       if (!confirmed || this.destroyRef.destroyed || !current || current.pending ||

@@ -126,7 +126,7 @@ test('password recovery reflects SMTP availability and reports check failures', 
   await page.goto('/auth/login');
   await expect(page.getByRole('link', { name: 'Forgot password?' })).toHaveCount(0);
   await page.goto('/auth/forgot-password');
-  await expect(page.getByRole('status').filter({ hasText: 'Password recovery is unavailable' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Password recovery isn’t available right now' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send reset link' })).toBeDisabled();
   await expectWcagAa(page);
 
@@ -138,7 +138,7 @@ test('password recovery reflects SMTP availability and reports check failures', 
 
   availability = 'error';
   await page.goto('/auth/forgot-password');
-  await expect(page.getByRole('alert')).toContainText('Could not check password recovery availability.');
+  await expect(page.getByRole('alert')).toContainText('We couldn’t check if password recovery is available.');
   await expect(page.getByRole('button', { name: 'Send reset link' })).toBeDisabled();
   availability = 'enabled';
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -217,7 +217,7 @@ test('reset-password validates confirmation and submits a matching password', as
   await page.getByLabel('New password', { exact: true }).fill('new-password-123');
   await page.getByLabel('Confirm new password', { exact: true }).fill('does-not-match');
   await page.getByRole('button', { name: 'Reset password' }).click();
-  await expect(page.getByText('The passwords do not match.')).toBeVisible();
+  await expect(page.getByText('Those passwords don’t match yet. Try again.')).toBeVisible();
   expect(submittedBody).toBeUndefined();
 
   await page.getByLabel('Confirm new password', { exact: true }).fill('new-password-123');
@@ -292,7 +292,7 @@ test.describe('profile and preferences', () => {
     expect(hierarchy[0]).toBeLessThan(hierarchy[1]!);
     expect(hierarchy[1]).toBeLessThan(hierarchy[2]!);
     await expect(page.locator('.profile-form')).toContainText('Save your timer and audio defaults together.');
-    await expect(page.locator('.profile-categories')).toContainText('saved immediately');
+    await expect(page.locator('.profile-categories')).toContainText('saved right away');
     await expect(page.locator('.profile-categories').locator('form')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
     await expectWcagAa(page);
@@ -330,7 +330,7 @@ test.describe('profile and preferences', () => {
     for (const name of ['Timer Durations', 'Lo-Fi Audio Defaults', 'Timer completion alerts', 'Categories', 'Account Info']) {
       await expect(page.getByRole('heading', { name }).locator('svg[aria-hidden="true"]')).toHaveCount(1);
     }
-    await expect(form.getByText('Save your timer and audio defaults to your account for use across devices.')).toBeVisible();
+    await expect(form.getByText('Save your timer and audio defaults to use them across devices.')).toBeVisible();
     const copy = form.locator('.profile-save-row > p');
     await page.evaluate(() => document.fonts.ready);
     const copyBounds = await copy.evaluate((element) => {
@@ -341,8 +341,8 @@ test.describe('profile and preferences', () => {
     expect(copyBounds).toBe(1);
     await expect(form.getByRole('button', { name: 'Save Preferences' })).toBeVisible();
     expect(await save.evaluate((button) => !!button.closest('form')?.contains(document.querySelector('.profile-categories')))).toBe(false);
-    await expect(page.locator('.completion-settings')).toContainText('Changes save immediately');
-    await expect(page.locator('.profile-categories')).toContainText('saved immediately');
+    await expect(page.locator('.completion-settings')).toContainText('changes save right away');
+    await expect(page.locator('.profile-categories')).toContainText('saved right away');
   });
 
   test('brand is larger than the page heading and shrinks on scroll', async ({ page }) => {
@@ -475,7 +475,7 @@ test.describe('profile and preferences', () => {
     await track.click();
     await page.getByRole('option', { name: 'Random track' }).click();
     await expect(page.getByRole('button', { name: 'Preview track' })).toBeDisabled();
-    await expect(page.getByText('A track is chosen when each focus session starts. Select a track to preview it.')).toBeVisible();
+    await expect(page.getByText('We’ll pick a track when each focus session starts. Choose a track to hear a preview.')).toBeVisible();
     await page.getByRole('button', { name: 'Save Preferences' }).click();
     await expect(page.locator('app-toast').getByRole('status')).toContainText('Preferences saved');
     expect(updatedTrack).toBe('random');

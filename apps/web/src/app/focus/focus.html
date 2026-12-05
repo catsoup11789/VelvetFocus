@@ -66,7 +66,7 @@
                 <span> · Focus session {{ (state.completedFocuses % 4) + 1 }} of 4 next</span>
               }
             </p>
-            <p class="timer-cycle__hint">A longer break follows every 4 completed focus sessions.</p>
+            <p class="timer-cycle__hint">After every 4 completed focus sessions, it’s time for a longer break.</p>
           </div>
           <form [formGroup]="taskForm" (ngSubmit)="start()" novalidate>
             <div class="task-row">
@@ -254,7 +254,7 @@
             </p>
           </div>
           @if (!page.total) {
-            <p>No sessions yet today.</p>
+            <p>No sessions yet today. Whenever you’re ready, start with one.</p>
           } @else {
             <ol>
               @for (session of page.sessions.slice(0, 2); track session.id; let i = $index) {

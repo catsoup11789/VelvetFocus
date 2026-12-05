@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {
-      return 'We can’t reach VelvetFocus right now. Check that the app and API are running, then try again.';
+      return 'We can’t connect to VelvetFocus right now. Check your connection and try again.';
     }
 
     const message = error.error?.error?.message;
