@@ -151,7 +151,7 @@ test('reset-password validates confirmation and submits a matching password', as
   await expectWcagAa(page);
 });
 
-test('signup derives the required username without adding a prototype field', { tag: '@mobile' }, async ({ page }) => {
+test('signup derives the username from the email address', { tag: '@mobile' }, async ({ page }) => {
   const registeredUser = { ...profile, username: 'river' };
   await page.route('**/api/auth/register', (route) =>
     route.fulfill({

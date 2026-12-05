@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { openHistoryFilters } from './history-filters';
 
-const api = process.env['PHASE3_TEST_API'];
-test.skip(!api, 'Set PHASE3_TEST_API to an isolated local API for the real MongoDB workflow.');
+const api = process.env['TEST_API_URL'];
+test.skip(!api, 'Set TEST_API_URL to an isolated API for the MongoDB integration tests.');
 
 test('signup creates an account whose completed timer persists in history', async ({ page }) => {
   await page.clock.install();
@@ -96,7 +96,7 @@ test('real account sessions can be created, filtered, edited, deleted, and reloa
     await route.fulfill({ response: await route.fetch({ url: `${api}${url.pathname}${url.search}` }) });
   });
   await page.goto('/auth/signup');
-  await page.getByLabel('Email address').fill(`phase3-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
+  await page.getByLabel('Email address').fill(`history-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('test-password-123');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
