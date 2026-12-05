@@ -37,7 +37,9 @@ export class FocusTimerService {
   private user: UserSummary | null = null;
   private ownerToken: string | null = null;
   private readonly focusStarts = new Subject<void>();
+  private readonly focusCompletions = new Subject<void>();
   readonly newFocusSession = this.focusStarts.asObservable();
+  readonly focusCompleted = this.focusCompletions.asObservable();
   readonly state = signal<TimerState | null>(null);
   readonly remaining = computed(() => {
     const seconds = Math.ceil((this.state()?.remainingMs ?? 0) / 1000);
@@ -272,6 +274,7 @@ export class FocusTimerService {
       });
       this.message.set('Focus complete. Saving your session…');
       this.savePending();
+      this.focusCompletions.next();
     } else {
       this.update({
         mode: 'focus',

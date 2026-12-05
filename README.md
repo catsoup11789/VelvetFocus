@@ -18,6 +18,8 @@ Guest sessions are stored on the device until successfully transferred or browse
 
 Open VelvetFocus over HTTPS on your device. On iPhone or iPad, use Safari's Share menu and choose **Add to Home Screen**. On Android, use the browser menu to install the app or add it to your home screen; wording and availability vary by browser. The installed app opens separately and may require you to sign in again. An internet connection is required; the app does not cache content for offline use.
 
+After a completed focus session, mobile browser users can dismiss a home-screen suggestion. The dismissal is remembered in that browser; it is not shown when the app is already open in standalone mode. Installed apps can use separate storage, so guests should sign up or sign in from their browser to transfer sessions before switching to the installed app.
+
 ## Setup
 
 1. Install Node.js 22.22.3 or later, npm, and MongoDB Community Server (`mongod` on `PATH`).

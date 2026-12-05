@@ -7,6 +7,7 @@
     <button type="button" [disabled]="guestTransfer.transferring()" (click)="guestTransfer.retry()">Retry transfer</button>
   </div>
 }
+<app-home-screen-suggestion />
 <router-outlet />
 <app-floating-timer />
 <app-confirmation-dialog />

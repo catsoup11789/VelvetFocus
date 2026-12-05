@@ -1,0 +1,41 @@
+.home-screen-suggestion {
+  display: flex;
+  width: min(100% - 2rem, 80rem);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.home-screen-suggestion h2 {
+  margin: 0 0 0.25rem;
+  font: 700 1rem var(--font-family-base), sans-serif;
+}
+.home-screen-suggestion p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.home-screen-suggestion .home-screen-error {
+  margin-top: 0.5rem;
+  color: var(--color-error);
+}
+.home-screen-suggestion .home-screen-guest {
+  margin-top: 0.5rem;
+}
+.home-screen-suggestion button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: 0.65rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}

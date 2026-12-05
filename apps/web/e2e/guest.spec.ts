@@ -58,7 +58,7 @@ test('guests can use focus and audio without account pages or local history', as
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.clock.fastForward('25:01');
   await expect(page.getByText('Your session is saved on this device.', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.getByRole('status', { name: 'Save your guest sessions' }).getByRole('button', { name: 'Dismiss' }).click();
   await expect(page.getByRole('status', { name: 'Save your guest sessions' })).toHaveCount(0);
   for (const path of ['/stats', '/history', '/preferences']) {
     await page.goto(path);

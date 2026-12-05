@@ -10,9 +10,10 @@ import { ConfirmationDialogComponent } from './shared/confirmation-dialog.compon
 import { SiteHeaderComponent } from './shared/site-header.component';
 import { ToastComponent } from './shared/toast.component';
 import { GuestTransferService } from './core/guest/guest-transfer.service';
+import { HomeScreenSuggestionComponent } from './shared/home-screen-suggestion.component';
 
 @Component({
-  imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent, ToastComponent],
+  imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent, ToastComponent, HomeScreenSuggestionComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

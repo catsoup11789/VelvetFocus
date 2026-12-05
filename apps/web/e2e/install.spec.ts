@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import axe from 'axe-core';
 
 test('home-screen metadata and icons are available without offline caching', async ({ page, request }) => {
   await page.route('**/api/auth/password-recovery', (route) => route.fulfill({ json: { available: true } }));
@@ -75,3 +76,76 @@ test('home-screen launch opens focus when already signed in', async ({ page }) =
   await expect(page).toHaveURL(/\/focus$/);
   await expect(page.getByRole('heading', { name: 'Make room for focus.' })).toBeVisible();
 });
+
+for (const mode of ['guest', 'account'] as const) {
+  test(`home-screen suggestion follows a completed ${mode} focus session and stays dismissed`, async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone) Safari/605.1' });
+    });
+    if (mode === 'account') {
+      await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+      await page.route('**/api/users/me', (route) => route.fulfill({
+        json: { user: {
+          id: 'install-user', username: 'River', email: 'river@example.test', categories: ['Coding'],
+          preferences: { focusMinutes: 1, shortBreakMinutes: 5, longBreakMinutes: 15, selectedTrack: 'random', audioMode: 'mute' },
+        } },
+      }));
+      await page.route('**/api/sessions**', (route) => route.request().method() === 'POST'
+        ? route.fulfill({ json: { session: {} } })
+        : route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
+    }
+    await page.goto(mode === 'guest' ? '/guest' : '/focus');
+    const suggestion = page.getByRole('region', { name: 'Keep VelvetFocus close' });
+    await expect(suggestion).toHaveCount(0);
+    await page.getByLabel('Task name').fill('A focus session');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.clock.fastForward(mode === 'guest' ? '25:01' : '01:01');
+    await expect(suggestion).toContainText('In Safari, tap Share, then Add to Home Screen.');
+    await expect(suggestion).toContainText('still needs an internet connection');
+    if (mode === 'guest') await expect(suggestion).toContainText('Guest sessions may not carry over');
+    await page.setViewportSize({ width: 320, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await page.addScriptTag({ content: axe.source });
+    const violations = await page.evaluate(async () =>
+      (await (window as Window & { axe: typeof axe }).axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      })).violations.map(({ id }) => id),
+    );
+    expect(violations).toEqual([]);
+    await suggestion.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(suggestion).toHaveCount(0);
+    await page.reload();
+    await page.getByRole('button', { name: 'Focus', exact: true }).click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.clock.fastForward(mode === 'guest' ? '25:01' : '01:01');
+    await expect(suggestion).toHaveCount(0);
+  });
+}
+
+for (const [platform, standalone] of [['android', false], ['ios', true], ['desktop', false]] as const) {
+  test(`home-screen suggestion handles ${platform}${standalone ? ' standalone' : ''}`, async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(({ platform, standalone }) => {
+      Object.defineProperty(navigator, 'userAgent', {
+        value: platform === 'ios' ? 'Mozilla/5.0 (iPhone) Safari/605.1'
+          : platform === 'android' ? 'Mozilla/5.0 (Linux; Android 14) Chrome/120' : 'Desktop browser',
+      });
+      if (standalone) Object.defineProperty(navigator, 'standalone', { value: true });
+    }, { platform, standalone });
+    await page.goto('/guest');
+    await page.getByRole('button', { name: 'Short Break', exact: true }).click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.clock.fastForward('05:01');
+    const suggestion = page.getByRole('region', { name: 'Keep VelvetFocus close' });
+    await expect(suggestion).toHaveCount(0);
+    await page.getByLabel('Task name').fill('Focus');
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.clock.fastForward('25:01');
+    if (platform === 'android') {
+      await expect(suggestion).toContainText('Install app or Add to Home screen');
+    } else {
+      await expect(suggestion).toHaveCount(0);
+    }
+  });
+}
