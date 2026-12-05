@@ -6,8 +6,13 @@
 - Task categories, optional looping audio, completion chime, and browser notifications.
 - Automatic and manual session logging, searchable history sortable by date, task, category, or duration, and weekly statistics.
 - Account authentication and optional email-based password recovery.
+- Installable home-screen app with a standalone window and VelvetFocus icon.
 
 The included lo-fi selections are from [OpenLo-Fi](https://github.com/btahir/open-lofi), whose catalog identifies them as CC0-1.0. Choose a session track on Focus or preview and save a default in Preferences. The default is Random, which picks a track at the start of each focus session; a manual selection before starting takes precedence.
+
+## Home screen
+
+Open VelvetFocus over HTTPS on your device. On iPhone or iPad, use Safari's Share menu and choose **Add to Home Screen**. On Android, use the browser menu to install the app or add it to your home screen; wording and availability vary by browser. The installed app opens separately and may require you to sign in again. An internet connection is required; the app does not cache content for offline use.
 
 ## Setup
 
