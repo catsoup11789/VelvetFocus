@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import axe from 'axe-core';
 
 const user = {
@@ -15,13 +15,56 @@ const user = {
   },
 };
 
+async function mockFocus(page: Page): Promise<void> {
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
+  await mockEmptySessions(page);
+}
+
+async function mockEmptySessions(page: Page): Promise<void> {
+  await page.route('**/api/sessions**', (route) => route.fulfill({
+    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
+  }));
+}
+
+async function mockSuccessfulSessionSave(page: Page): Promise<void> {
+  await page.route('**/api/sessions**', (route) => route.request().method() === 'POST'
+    ? route.fulfill({ status: 201, json: { session: {} } })
+    : route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
+}
+
+async function captureFocusAudio(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) {
+        (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio = this;
+      }
+      return play.call(this);
+    };
+  });
+}
+
+async function expectAccessibleInBothThemes(page: Page): Promise<void> {
+  await page.addScriptTag({ content: axe.source });
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+    const violations = await page.evaluate(async () => {
+      const results = await (window as Window & { axe: typeof axe }).axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      });
+      return results.violations.map(({ id }) => id);
+    });
+    expect(violations).toEqual([]);
+  }
+}
+
 test('browser title follows the active timer across navigation, pauses, and breaks', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.request().method() === 'POST'
-    ? route.fulfill({ status: 201, json: { session: {} } })
-    : route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
+  await mockSuccessfulSessionSave(page);
   await page.goto('/focus');
   await expect(page).toHaveTitle('Focus | VelvetFocus');
   await page.getByLabel('Task name').fill('Browser title');
@@ -122,13 +165,7 @@ test('focus timer pauses, resumes, completes and retries saving without losing t
 test('focus screen supports keyboard navigation and reflows with accessible controls', async ({
   page,
 }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) =>
-    route.fulfill({
-      json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-    }),
-  );
+  await mockFocus(page);
   await page.goto('/focus');
   await page.setViewportSize({ width: 320, height: 812 });
   await expect(page.getByLabel('Task name')).toBeVisible();
@@ -161,11 +198,7 @@ test('focus screen supports keyboard navigation and reflows with accessible cont
 
 test('clear task keeps the category and timer progress while removing the saved task', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   const task = page.getByLabel('Task name');
   const category = page.getByRole('combobox', { name: 'Category' });
@@ -202,11 +235,7 @@ test('clear task keeps the category and timer progress while removing the saved 
 
 test('timer confirmations appear as temporary toasts', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   for (const theme of ['dark', 'light']) {
     await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
@@ -240,11 +269,7 @@ test('timer confirmations appear as temporary toasts', async ({ page }) => {
 });
 
 test('toast animates in and out without blocking a new notification', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   const reset = page.getByRole('button', { name: 'Reset', exact: true });
   await reset.click();
@@ -278,11 +303,7 @@ test('toast animates in and out without blocking a new notification', async ({ p
 
 test('timer ring tracks elapsed progress, pause, reset, and timer changes', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   const ring = page.locator('.timer-circle');
   const progress = () => ring.evaluate((el) => Number.parseFloat(el.style.getPropertyValue('--timer-progress')));
@@ -311,11 +332,7 @@ test('timer ring tracks elapsed progress, pause, reset, and timer changes', asyn
 
 test('focus cycle explains progress and the next timer', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   const cycle = page.locator('.timer-cycle');
   await expect(cycle).toContainText('Focus session 1 of 4');
@@ -333,11 +350,7 @@ test('focus cycle explains progress and the next timer', async ({ page }) => {
 
 test('category creation is available from the category menu', async ({ page }) => {
   let created: unknown;
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.route('**/api/user/categories', (route) => {
     created = route.request().postDataJSON();
     return route.fulfill({ json: { user: { ...user, categories: [...user.categories, 'Writing'] } } });
@@ -434,11 +447,7 @@ test('today’s sessions show only the two most recent and link to history', asy
 });
 
 test('audio section labels use the accent heading style', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   for (const theme of ['dark', 'light']) {
     await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
@@ -458,11 +467,7 @@ test('audio section labels use the accent heading style', async ({ page }) => {
 });
 
 test('volume slider shows its current level and remains keyboard accessible', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   const slider = page.getByRole('slider', { name: 'Volume' });
   for (const theme of ['dark', 'light']) {
@@ -479,11 +484,7 @@ test('volume slider shows its current level and remains keyboard accessible', as
 });
 
 test('focus setup precedes today’s sessions and fits alongside the timer on wide screens', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   for (const width of [320, 768, 1000, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -519,11 +520,7 @@ test('audio follows the selected timer mode and can be muted', async ({ page }) 
       json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
     }),
   );
-  await page.route('**/api/sessions**', (route) =>
-    route.fulfill({
-      json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-    }),
-  );
+  await mockEmptySessions(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Listen and focus');
   await page.getByRole('button', { name: /start/i }).click();
@@ -547,9 +544,7 @@ test('random preference selects a track for each new focus session but not resum
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'mute', selectedTrack: 'random' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.goto('/focus');
   const selector = page.getByRole('combobox', { name: 'Lo-fi radio' });
   await page.getByLabel('Task name').fill('Random music');
@@ -584,22 +579,11 @@ test('random preference selects a track for each new focus session but not resum
 });
 
 test('selected music plays and switches without restarting the timer', async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () {
-      if (this instanceof HTMLAudioElement) {
-        (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio = this;
-      }
-      return play.call(this);
-    };
-  });
+  await captureFocusAudio(page);
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus', selectedTrack: 'moonlit-moss' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.goto('/focus');
   const selector = page.getByRole('combobox', { name: 'Lo-fi radio' });
   await expect(selector).toContainText('Moonlit Moss');
@@ -615,8 +599,8 @@ test('selected music plays and switches without restarting the timer', async ({ 
   await page.getByRole('option', { name: 'Chapter By Lamplight' }).click();
   await expect(selector).toContainText('Chapter By Lamplight');
   await expect.poll(() => page.evaluate(() => {
-    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
-    return { path: new URL(audio.src).pathname, playing: !audio.paused, loop: audio.loop };
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    return audio && { path: new URL(audio.src).pathname, playing: !audio.paused, loop: audio.loop };
   })).toEqual({ path: '/audio/chapter-by-lamplight.mp3', playing: true, loop: true });
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pause audio' }).click();
@@ -625,8 +609,8 @@ test('selected music plays and switches without restarting the timer', async ({ 
   await expect(page.getByRole('button', { name: 'Play audio' })).toBeVisible();
   await page.getByRole('button', { name: 'Play audio' }).click();
   await expect.poll(() => page.evaluate(() => {
-    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
-    return { path: new URL(audio.src).pathname, playing: !audio.paused };
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    return audio && { path: new URL(audio.src).pathname, playing: !audio.paused };
   })).toEqual({ path: '/audio/rain-off-the-neon-signs.mp3', playing: true });
 });
 
@@ -646,9 +630,7 @@ test('preferences preview pauses and resumes focus music without changing its tr
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Focus with a preview');
   await page.getByRole('button', { name: /start/i }).click();
@@ -723,22 +705,11 @@ test('preferences reports preview playback failures', async ({ page }) => {
 });
 
 test('selected audio loops without stopping a running focus timer', async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () {
-      if (this instanceof HTMLAudioElement) {
-        (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio = this;
-      }
-      return play.call(this);
-    };
-  });
+  await captureFocusAudio(page);
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Listen to the loop');
   await page.getByRole('button', { name: /start/i }).click();
@@ -747,34 +718,24 @@ test('selected audio loops without stopping a running focus timer', async ({ pag
     (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio?.duration ?? 0,
   )).toBeGreaterThan(0);
   await page.evaluate(() => {
-    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    if (!audio) throw new Error('Focus audio player not found.');
     audio.currentTime = audio.duration - 0.25;
   });
   await expect.poll(() => page.evaluate(() => {
-    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
-    return !audio.paused && audio.currentTime < 2;
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    return !!audio && !audio.paused && audio.currentTime < 2;
   })).toBe(true);
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
 });
 
 test('audio continues across navigation and follows the floating timer and sign out', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => {
-    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
-    const play = HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play = function () {
-      if (this instanceof HTMLAudioElement) {
-        (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio = this;
-      }
-      return play.call(this);
-    };
-  });
+  await captureFocusAudio(page);
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.route('**/api/analytics/summary**', (route) => route.fulfill({
     json: { totalMinutes: 0, sessionCount: 0, daily: [], categories: [], streak: 0, streakAsOf: '2026-03-08' },
   }));
@@ -827,9 +788,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
   }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockEmptySessions(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Blocked audio');
   await page.getByRole('button', { name: /start/i }).click();
@@ -837,17 +796,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
   await expect(alert).toContainText('Audio didn’t start.');
   await expect(alert).toHaveCSS('font-weight', '600');
   await expect(alert).toHaveCSS('border-top-style', 'solid');
-  await page.addScriptTag({ content: axe.source });
-  for (const theme of ['dark', 'light']) {
-    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-    const violations = await page.evaluate(async () => {
-      const results = await (window as Window & { axe: typeof axe }).axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-      });
-      return results.violations.map(({ id }) => id);
-    });
-    expect(violations).toEqual([]);
-  }
+  await expectAccessibleInBothThemes(page);
   await page.getByRole('link', { name: /view session history/i }).click();
   const timer = page.getByRole('complementary', { name: 'Current timer' });
   await expect(timer.getByRole('alert')).toContainText('Audio didn’t start.');
@@ -861,7 +810,10 @@ test('audio playback failures can be retried from the floating timer', async ({ 
     expect(retryBox!.height).toBeGreaterThanOrEqual(44);
     expect(retryBox!.x + retryBox!.width).toBeLessThanOrEqual(width);
     await expect.poll(async () => {
-      const height = await timer.evaluate((element) => element.offsetHeight);
+      const height = await timer.evaluate((element) => {
+        if (!(element instanceof HTMLElement)) throw new Error('Timer is not an HTML element.');
+        return element.offsetHeight;
+      });
       const padding = await page.locator('main').evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
       return Math.abs(padding - height - 16);
     }).toBeLessThan(1);
@@ -873,17 +825,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
   const timerBox = (await timer.boundingBox())!;
   expect(timerBox.x).toBeGreaterThanOrEqual(0);
   expect(timerBox.x + timerBox.width).toBeLessThanOrEqual(320);
-  await page.addScriptTag({ content: axe.source });
-  for (const theme of ['dark', 'light']) {
-    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-    const violations = await page.evaluate(async () => {
-      const results = await (window as Window & { axe: typeof axe }).axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-      });
-      return results.violations.map(({ id }) => id);
-    });
-    expect(violations).toEqual([]);
-  }
+  await expectAccessibleInBothThemes(page);
   await page.evaluate(() => { (window as Window & { allowAudio?: boolean }).allowAudio = true; });
   await retry.click();
   await expect(timer.getByRole('alert')).toHaveCount(0);
@@ -895,11 +837,7 @@ test('audio playback failures can be retried from the floating timer', async ({ 
 
 test('timer confirmations support cancellation, keyboard focus, and both themes', async ({ page }) => {
   await page.clock.install();
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
+  await mockFocus(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Review');
   await page.getByRole('button', { name: /start/i }).click();
@@ -913,17 +851,7 @@ test('timer confirmations support cancellation, keyboard focus, and both themes'
   await expect(dialog.getByRole('button', { name: 'Reset timer' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.addScriptTag({ content: axe.source });
-  for (const theme of ['dark', 'light']) {
-    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-    const violations = await page.evaluate(async () => {
-      const results = await (window as Window & { axe: typeof axe }).axe.run(document, {
-        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-      });
-      return results.violations.map(({ id }) => id);
-    });
-    expect(violations).toEqual([]);
-  }
+  await expectAccessibleInBothThemes(page);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(reset).toBeFocused();
@@ -938,9 +866,7 @@ test('a timer completing while its confirmation is open is not reset or skipped'
   await page.clock.install();
   await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
-  await page.route('**/api/sessions**', (route) => route.request().method() === 'POST'
-    ? route.fulfill({ status: 201, json: { session: {} } })
-    : route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
+  await mockSuccessfulSessionSave(page);
   await page.goto('/focus');
   await page.getByLabel('Task name').fill('Finish while confirming');
   await page.getByRole('button', { name: /start/i }).click();

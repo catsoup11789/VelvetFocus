@@ -331,46 +331,6 @@ test('stats recover from loading errors and explain an empty week', async ({ pag
           },
         });
 
-        test('calendar chooses the correct local week across a year boundary', async ({ page }) => {
-          const queries: string[] = [];
-          await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-          await page.route('**/api/analytics/summary**', (route) => {
-            queries.push(new URL(route.request().url()).searchParams.get('from') ?? '');
-            return route.fulfill({ json: { totalMinutes: 0, sessionCount: 0, daily: [], categories: [], streak: 0, streakAsOf: '2026-01-01' } });
-          });
-          await page.goto('/stats');
-          await page.getByRole('combobox', { name: 'Week' }).click();
-          await page.getByRole('option', { name: 'Choose a week' }).click();
-          const date = page.getByLabel('Choose any date');
-          await date.fill('Jan 1, 2026');
-          await expect(page.getByText('Selected week: Dec 29, 2025 – Jan 4, 2026')).toBeVisible();
-          await expect.poll(() => queries.at(-1)).toBe(await page.evaluate(() => new Date(2025, 11, 29).toISOString()));
-          await page.getByRole('button', { name: 'Choose date from calendar' }).click();
-          const calendar = page.getByRole('region', { name: 'Choose a date' });
-          await expect(calendar).toBeVisible();
-          await page.setViewportSize({ width: 320, height: 812 });
-          expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-          await page.addScriptTag({ content: axe.source });
-          for (const theme of ['dark', 'light']) {
-            await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
-            const violations = await page.evaluate(async () => {
-              const result = await (window as Window & { axe: typeof axe }).axe.run(document, {
-                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
-              });
-              return result.violations.map(({ id, help }) => ({ id, help }));
-            });
-            expect(violations).toEqual([]);
-          }
-          await expect(calendar.getByRole('button', { name: /January 1, 2026/ })).toBeFocused();
-          await page.keyboard.press('ArrowRight');
-          await expect(calendar.getByRole('button', { name: /January 2, 2026/ })).toBeFocused();
-          await page.keyboard.press('Enter');
-          await expect(date).toHaveValue('Jan 2, 2026');
-          await expect(page.getByText('Selected week: Dec 29, 2025 – Jan 4, 2026')).toBeVisible();
-          await date.fill('Feb 30, 2026');
-          await expect(page.getByText('Choose a date to see its Monday–Sunday week in your stats.')).toBeVisible();
-          await expect(page.getByText(/Selected week:/)).toHaveCount(0);
-        });
   });
   await page.goto('/stats');
   await expect(page.getByRole('alert')).toContainText('Stats didn’t load.');
@@ -379,4 +339,45 @@ test('stats recover from loading errors and explain an empty week', async ({ pag
   await expect(
     page.getByText('Add or complete a session to see your category breakdown.'),
   ).toBeVisible();
+});
+
+test('calendar chooses the correct local week across a year boundary', async ({ page }) => {
+  const queries: string[] = [];
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+  await page.route('**/api/analytics/summary**', (route) => {
+    queries.push(new URL(route.request().url()).searchParams.get('from') ?? '');
+    return route.fulfill({ json: { totalMinutes: 0, sessionCount: 0, daily: [], categories: [], streak: 0, streakAsOf: '2026-01-01' } });
+  });
+  await page.goto('/stats');
+  await page.getByRole('combobox', { name: 'Week' }).click();
+  await page.getByRole('option', { name: 'Choose a week' }).click();
+  const date = page.getByLabel('Choose any date');
+  await date.fill('Jan 1, 2026');
+  await expect(page.getByText('Selected week: Dec 29, 2025 – Jan 4, 2026')).toBeVisible();
+  await expect.poll(() => queries.at(-1)).toBe(await page.evaluate(() => new Date(2025, 11, 29).toISOString()));
+  await page.getByRole('button', { name: 'Choose date from calendar' }).click();
+  const calendar = page.getByRole('region', { name: 'Choose a date' });
+  await expect(calendar).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.addScriptTag({ content: axe.source });
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+    const violations = await page.evaluate(async () => {
+      const result = await (window as Window & { axe: typeof axe }).axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+      });
+      return result.violations.map(({ id, help }) => ({ id, help }));
+    });
+    expect(violations).toEqual([]);
+  }
+  await expect(calendar.getByRole('button', { name: /January 1, 2026/ })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(calendar.getByRole('button', { name: /January 2, 2026/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(date).toHaveValue('Jan 2, 2026');
+  await expect(page.getByText('Selected week: Dec 29, 2025 – Jan 4, 2026')).toBeVisible();
+  await date.fill('Feb 30, 2026');
+  await expect(page.getByText('Choose a date to see its Monday–Sunday week in your stats.')).toBeVisible();
+  await expect(page.getByText(/Selected week:/)).toHaveCount(0);
 });

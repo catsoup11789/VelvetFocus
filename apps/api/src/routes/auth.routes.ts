@@ -14,7 +14,7 @@ const registrationSchema = z
     email: z
       .string()
       .trim()
-      .email()
+      .pipe(z.email())
       .transform((email) => email.toLowerCase()),
     password: z.string().min(6).max(72),
   })
@@ -25,7 +25,7 @@ const loginSchema = z
     email: z
       .string()
       .trim()
-      .email()
+      .pipe(z.email())
       .transform((email) => email.toLowerCase()),
     password: z.string().min(1).max(72),
   })
@@ -36,7 +36,7 @@ const passwordResetRequestSchema = z
     email: z
       .string()
       .trim()
-      .email()
+      .pipe(z.email())
       .transform((email) => email.toLowerCase()),
   })
   .strict();

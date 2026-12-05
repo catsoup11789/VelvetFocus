@@ -27,28 +27,24 @@ export function createAuthMiddleware(secret: string): RequestHandler {
       return;
     }
 
-    let userId: string;
-    try {
-      const payload = jwt.verify(token, secret);
-      if (typeof payload === 'string' || typeof payload.sub !== 'string' || !Types.ObjectId.isValid(payload.sub)) {
-        throw new Error('Token subject is missing.');
-      }
-      userId = payload.sub;
-    } catch {
-      next(
-        new ApiError(
-          401,
-          'UNAUTHORIZED',
-          'Your session has expired. Sign in again to continue.',
-        ),
-      );
-      return;
-    }
-    if (!(await User.exists({ _id: userId }))) {
+    const rejectToken = () =>
       next(new ApiError(401, 'UNAUTHORIZED', 'Your session has expired. Sign in again to continue.'));
+    let payload: string | jwt.JwtPayload;
+    try {
+      payload = jwt.verify(token, secret);
+    } catch {
+      rejectToken();
       return;
     }
-    request.authenticatedUserId = userId;
+    if (typeof payload === 'string' || typeof payload.sub !== 'string' || !Types.ObjectId.isValid(payload.sub)) {
+      rejectToken();
+      return;
+    }
+    if (!(await User.exists({ _id: payload.sub }))) {
+      rejectToken();
+      return;
+    }
+    request.authenticatedUserId = payload.sub;
     next();
   };
 }

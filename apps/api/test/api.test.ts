@@ -1,10 +1,12 @@
 import * as assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
+import * as jwt from 'jsonwebtoken';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 
-const app = createApp('test-jwt-secret-with-at-least-32-characters');
+const jwtSecret = 'test-jwt-secret-with-at-least-32-characters';
+const app = createApp(jwtSecret);
 let server: ReturnType<typeof app.listen>;
 let baseUrl: string;
 
@@ -75,6 +77,39 @@ test('request bodies exceeding the configured limit receive a clear error', asyn
       message: 'The request body is too large.',
     },
   });
+});
+
+test('protected routes reject malformed, expired, and invalid-subject tokens', async () => {
+  const tokens = [
+    'not-a-token',
+    jwt.sign({ sub: 'not-an-object-id' }, jwtSecret),
+    jwt.sign({ data: 'no subject' }, jwtSecret),
+    jwt.sign({ sub: '0123456789abcdef01234567' }, jwtSecret, { expiresIn: -1 }),
+    jwt.sign({ sub: '0123456789abcdef01234567' }, 'a-different-secret'),
+  ];
+  for (const token of tokens) {
+    const response = await fetch(`${baseUrl}/api/users/me`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      error: { code: 'UNAUTHORIZED', message: 'Your session has expired. Sign in again to continue.' },
+    });
+  }
+});
+
+test('authentication endpoints reject invalid email addresses', async () => {
+  for (const path of ['register', 'login', 'password-reset-requests']) {
+    const response = await fetch(`${baseUrl}/api/auth/${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email', ...(path === 'password-reset-requests' ? {} : { password: 'password' }) }),
+    });
+    assert.equal(response.status, 400);
+    const body = await response.json() as { error: { code: string; message: string } };
+    assert.equal(body.error.code, 'VALIDATION_ERROR');
+    assert.match(body.error.message, /email/i);
+  }
 });
 
 test('API configuration rejects a missing MongoDB URI', () => {

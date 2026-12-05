@@ -10,7 +10,7 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
   template: `
     <header class="site-header" [class.site-header--compact]="scrolled()">
       <div class="site-header__inner">
-        <a class="site-brand" routerLink="/focus" aria-label="VelvetFocus">
+        <a class="vf-brand site-brand" routerLink="/focus" aria-label="VelvetFocus">
           <span class="site-brand__wordmark" aria-hidden="true"><span class="site-brand__word">Velvet</span><span class="site-brand__mark"></span><span class="site-brand__word">Focus</span></span>
         </a>
         <nav class="site-nav" aria-label="Main navigation">

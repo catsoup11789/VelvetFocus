@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
-import bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcryptjs';
 import { createApp } from '../src/app.js';
 import {
   createPasswordResetService,

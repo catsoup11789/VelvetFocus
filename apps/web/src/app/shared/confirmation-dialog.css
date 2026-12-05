@@ -20,7 +20,7 @@
 }
 .confirmation-dialog h2 {
   margin: 0;
-  font-family: var(--font-family-base);
+  font-family: var(--font-family-base), sans-serif;
   font-weight: 700;
   font-size: 1.518rem;
   line-height: 1.35;

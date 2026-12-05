@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import type { AddressInfo } from "node:net";
 import mongoose from "mongoose";
-import jwt from "jsonwebtoken";
+import * as jwt from 'jsonwebtoken';
 import { createApp } from "../src/app.js";
 import { User } from "../src/models/user.model.js";
 

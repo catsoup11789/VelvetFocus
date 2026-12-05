@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
+import * as jwt from 'jsonwebtoken';
 import { createApp } from '../src/app.js';
 import { Session } from '../src/models/session.model.js';
 import { User } from '../src/models/user.model.js';
@@ -19,7 +19,7 @@ let base: string;
 before(async () => {
   if (!uri) return;
   await mongoose.connect(uri, {
-    dbName: `velvetfocus_analytics_${randomUUID().replaceAll('-', '')}`,
+    dbName: `velvetfocus_analytics_${randomUUID().replace(/-/g, '')}`,
   });
   await User.create({ _id: userId, username: 'Test user', email: 'analytics@example.test', passwordHash: 'test-hash' });
   server = createApp(secret).listen(0);

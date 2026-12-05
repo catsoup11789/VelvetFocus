@@ -794,10 +794,14 @@ test('page clearance follows floating timer height as it expands and disappears'
   const timer = page.getByRole('complementary', { name: 'Current timer' });
   const main = page.locator('main');
   const clearance = async () => main.evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
+  const timerHeight = async () => timer.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error('Timer is not an HTML element.');
+    return element.offsetHeight;
+  });
   const expectClearance = async () => {
-    await expect.poll(async () => Math.abs((await clearance()) - (await timer.evaluate((element) => element.offsetHeight)) - 16)).toBeLessThan(1);
+    await expect.poll(async () => Math.abs((await clearance()) - (await timerHeight()) - 16)).toBeLessThan(1);
     await expect.poll(async () => {
-      const height = await timer.evaluate((element) => element.offsetHeight);
+      const height = await timerHeight();
       const scrollPadding = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
       return Math.abs(scrollPadding - height - 16);
     }).toBeLessThan(1);
@@ -809,13 +813,14 @@ test('page clearance follows floating timer height as it expands and disappears'
   await expectClearance();
   const collapsed = await clearance();
   await timer.getByRole('button', { name: 'More timer controls' }).click();
+  await expect.poll(clearance).toBeGreaterThan(collapsed);
   await expectClearance();
-  expect(await clearance()).toBeGreaterThan(collapsed);
   await timer.getByRole('button', { name: 'More timer controls' }).click();
   await expectClearance();
   await page.getByRole('link', { name: 'Focus', exact: true }).click();
   await expect(timer).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--floating-timer-height'))).toBe('');
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--floating-timer-height').trim())).toBe('15rem');
   await expect(page.locator('main')).toHaveCSS('padding-bottom', '0px');
 });
 

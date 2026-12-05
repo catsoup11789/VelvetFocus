@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import type { AddressInfo } from 'node:net';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
+import * as jwt from 'jsonwebtoken';
 import { createApp } from '../src/app.js';
 import { AUDIO_PREFERENCES, AUDIO_TRACKS, User } from '../src/models/user.model.js';
 import { AUDIO_TRACKS as WEB_TRACKS } from '../../web/src/app/core/focus/audio-tracks.js';

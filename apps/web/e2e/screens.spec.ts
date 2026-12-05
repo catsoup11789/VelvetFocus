@@ -84,6 +84,34 @@ test('sign-in screen meets WCAG AA and reflows at 320px', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 });
 
+test('account access navigation highlights the current page', async ({ page }) => {
+  await page.goto('/auth/login');
+  const nav = page.getByRole('navigation', { name: 'Account access' });
+  const login = nav.getByRole('link', { name: 'Login' });
+  const signup = nav.getByRole('link', { name: 'Sign Up' });
+  const expectActive = async (active: typeof login, inactive: typeof login) => {
+    await expect(active).toHaveAttribute('aria-current', 'page');
+    await expect(inactive).not.toHaveAttribute('aria-current');
+    const colors = await active.evaluate((element) => ({
+      actual: getComputedStyle(element).backgroundColor,
+      expected: (() => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--color-auth-selected, var(--color-surface-raised))';
+        element.appendChild(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      })(),
+    }));
+    expect(colors.actual).toBe(colors.expected);
+  };
+  await expectActive(login, signup);
+  await signup.click();
+  await expectActive(signup, login);
+  await login.click();
+  await expectActive(login, signup);
+});
+
 test('brand, headings, and body use their intended fonts', async ({ page }) => {
   await page.goto('/auth/login');
   await expect(page.getByRole('heading', { name: 'Welcome to VelvetFocus' })).toBeVisible();

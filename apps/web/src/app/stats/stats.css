@@ -29,7 +29,7 @@
   font-size: 1.32rem;
 }
 .stats-period__intro h2 {
-  font-family: var(--font-family-base);
+  font-family: var(--font-family-base), sans-serif;
   font-weight: 700;
 }
 .stats-period__intro p,
@@ -89,7 +89,7 @@
 .stats-panel h2,
 .stats-panel h3 {
   margin: 0;
-  font-family: var(--font-family-base);
+  font-family: var(--font-family-base), sans-serif;
   font-weight: 700;
   font-size: 1.32rem;
 }
