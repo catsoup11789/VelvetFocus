@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthComponent } from './auth/auth.component';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, homeGuard } from './core/auth/auth.guard';
 import { ProfileComponent } from './profile/profile.component';
 import { HistoryComponent } from './history/history.component';
 import { FocusComponent } from './focus/focus.component';
@@ -13,6 +13,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    canActivate: [homeGuard],
     component: AuthComponent,
     data: { mode: 'login' },
     title: 'Sign in | VelvetFocus',

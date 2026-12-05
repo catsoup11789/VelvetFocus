@@ -43,7 +43,7 @@ for (const mode of ['signup', 'login'] as const) {
     )).toBe(0);
     const count = await page.evaluate(async () => {
       const response = await fetch('/api/sessions', {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('velvetfocus.access-token')}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem('velvetfocus.access-token')}` },
       });
       if (!response.ok) throw new Error(`Failed to load sessions: ${response.status}`);
       const data = await response.json() as { sessions: { taskName: string }[] };
@@ -53,7 +53,7 @@ for (const mode of ['signup', 'login'] as const) {
     await page.reload();
     const persistedCount = await page.evaluate(async () => {
       const response = await fetch('/api/sessions', {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem('velvetfocus.access-token')}` },
+        headers: { Authorization: `Bearer ${localStorage.getItem('velvetfocus.access-token')}` },
       });
       if (!response.ok) throw new Error(`Failed to load sessions: ${response.status}`);
       const data = await response.json() as { sessions: { taskName: string }[] };

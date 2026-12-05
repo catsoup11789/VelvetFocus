@@ -14,6 +14,8 @@ The included lo-fi selections are from [OpenLo-Fi](https://github.com/btahir/ope
 
 On iPhone and iPad, use the device volume controls to adjust the music. Other supported devices use the in-app volume slider.
 
+Sign-in persists in the same browser or installed app until you sign out, browser data is cleared, or the seven-day session expires. On a shared device, sign out to protect your account. Browser and installed-app storage may be separate. Unfinished timers remain specific to the current browser session.
+
 Guest sessions are stored on the device until successfully transferred or browser data is cleared. On shared devices, anyone who signs in can transfer unclaimed guest sessions. Once a transfer starts, remaining sessions are tied to that account for safe retries; transferring requires a browser with Web Locks support.
 
 ## Home screen

@@ -294,6 +294,7 @@
   background-color: var(--color-surface-raised);
   color: var(--color-text);
   font-size: 0.7865rem;
+  line-height: 1.2;
 }
 
 .profile-category-chip--coding {
@@ -317,11 +318,13 @@
 }
 
 .profile-category-chip__remove {
+  appearance: none;
   display: grid;
   width: 1.5rem;
   height: 1.5rem;
   flex: 0 0 auto;
   place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -439,6 +442,11 @@
 }
 
 @media (pointer: coarse) {
+  .profile-category-chip {
+    min-height: 2.75rem;
+    padding-block: 0;
+  }
+
   .profile-button,
   .profile-category-chip__remove,
   .profile-audio-mode label {

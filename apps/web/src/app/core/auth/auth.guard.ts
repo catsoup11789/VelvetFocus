@@ -11,3 +11,6 @@ export const authGuard: CanActivateFn = (_route, state) => {
     queryParams: { returnUrl: state.url },
   });
 };
+
+export const homeGuard: CanActivateFn = () =>
+  inject(AuthService).isAuthenticated() ? inject(Router).createUrlTree(['/focus']) : true;

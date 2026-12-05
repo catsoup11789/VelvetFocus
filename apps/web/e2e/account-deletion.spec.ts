@@ -60,7 +60,7 @@ test('account deletion requires a password and final confirmation and clears acc
   await expect(page.getByText('Account deleted.')).toBeVisible();
   expect(requests).toBe(2);
   const stored = await page.evaluate(() => ({
-    token: sessionStorage.getItem('velvetfocus.access-token'),
+    token: localStorage.getItem('velvetfocus.access-token'),
     timer: sessionStorage.getItem('velvetfocus.timer.delete-user'),
     audio: sessionStorage.getItem('velvetfocus.audio.delete-user'),
     manual: sessionStorage.getItem('velvetfocus.audio-manual.delete-user'),

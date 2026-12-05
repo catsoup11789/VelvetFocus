@@ -45,6 +45,23 @@ test('required labels use consistent pills without changing accessible field nam
   await expect(page.getByLabel('Notes')).toBeVisible();
 });
 
+test('category pills stay compact with centered touch-friendly remove controls', async ({ page }) => {
+  await setup(page);
+  await page.goto('/preferences');
+  const chip = page.locator('.profile-category-chip').first();
+  const remove = chip.getByRole('button');
+  const label = chip.locator(':scope > span');
+  const chipBox = (await chip.boundingBox())!;
+  const removeBox = (await remove.boundingBox())!;
+  const labelBox = (await label.boundingBox())!;
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  expect(chipBox.height).toBeCloseTo(touch ? 44 : 32, 0);
+  expect(removeBox.height).toBeGreaterThanOrEqual(touch ? 44 : 24);
+  expect(removeBox.y + removeBox.height / 2).toBeCloseTo(chipBox.y + chipBox.height / 2, 0);
+  expect(labelBox.y + labelBox.height / 2).toBeCloseTo(chipBox.y + chipBox.height / 2, 0);
+  await expect(remove).toHaveCSS('padding', '0px');
+});
+
 test('segmented controls use subtle hover fills and visible keyboard focus', async ({ page }) => {
   await setup(page);
   await page.goto('/focus');
@@ -823,7 +840,7 @@ test('navigation actions remain keyboard accessible and sign out at each layout'
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/auth\/login/);
     await expect(page.locator('app-toast .toast')).toHaveCount(0);
-    expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('velvetfocus.access-token'))).toBeNull();
   }
 });
 
@@ -834,7 +851,7 @@ test('sign out remains available when preferences fail to load', async ({ page }
   await expect(page.getByRole('alert')).toContainText('Your profile didn’t load.');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/auth\/login/);
-  expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('velvetfocus.access-token'))).toBeNull();
   await expect(page.locator('app-toast .toast')).toHaveCount(0);
 });
 

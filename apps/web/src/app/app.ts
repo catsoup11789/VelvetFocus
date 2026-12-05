@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, startWith } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './core/auth/auth.service';
 import { FocusTimerService } from './core/focus/focus-timer.service';
 import { FocusAudioService } from './core/focus/focus-audio.service';
@@ -45,4 +46,11 @@ export class App {
     this.navigation();
     return this.router.url.split(/[?#]/, 1)[0] === '/guest' && !this.auth.isAuthenticated();
   });
+
+  constructor() {
+    this.auth.sessionInvalidated.pipe(takeUntilDestroyed()).subscribe((reason) => {
+      this.focusTimer.pause();
+      void this.router.navigate(['/auth/login'], { queryParams: { session: reason } });
+    });
+  }
 }

@@ -38,7 +38,7 @@ test('accounts remain isolated across signup, sign-out, login, and session opera
       const response = await fetch(`/api/sessions/${id}`, {
         method,
         headers: {
-          Authorization: `Bearer ${sessionStorage.getItem('velvetfocus.access-token')}`,
+          Authorization: `Bearer ${localStorage.getItem('velvetfocus.access-token')}`,
           ...(method === 'PATCH' ? { 'Content-Type': 'application/json' } : {}),
         },
         ...(method === 'PATCH' ? { body: JSON.stringify({ taskName: 'Unauthorized' }) } : {}),

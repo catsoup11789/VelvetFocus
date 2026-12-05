@@ -52,7 +52,11 @@ export class AuthComponent {
         if (mode === 'login' || mode === 'forgot-password') this.checkRecoveryAvailability();
         this.requestError.set('');
         this.statusMessage.set(
-          mode === 'reset-sent'
+          mode === 'login' && this.route.snapshot.queryParamMap.get('session') === 'expired'
+            ? 'Your session has expired. Sign in again to continue.'
+            : mode === 'login' && this.route.snapshot.queryParamMap.get('session') === 'changed'
+              ? 'Your sign-in changed in another tab. Sign in again to continue here.'
+          : mode === 'reset-sent'
             ? 'If an account exists for the email address, a reset link will be sent.'
             : mode === 'reset-complete'
               ? 'Your password has been reset. Sign in with your new password.'
