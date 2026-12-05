@@ -52,6 +52,14 @@ async function captureFocusAudio(page: Page): Promise<void> {
   });
 }
 
+async function useDesktopPlatform(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Desktop browser' });
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 });
+  });
+}
+
 async function expectAccessibleInBothThemes(page: Page): Promise<void> {
   await page.addScriptTag({ content: axe.source });
   for (const theme of ['dark', 'light']) {
@@ -577,6 +585,7 @@ test('audio section labels use the accent heading style', async ({ page }) => {
 
 test('volume slider shows its current level and remains keyboard accessible', async ({ page }) => {
   await mockFocus(page);
+  await useDesktopPlatform(page);
   await page.goto('/focus');
   const slider = page.getByRole('slider', { name: 'Volume' });
   for (const theme of ['dark', 'light']) {
@@ -592,8 +601,40 @@ test('volume slider shows its current level and remains keyboard accessible', as
   }
 });
 
+for (const [platform, userAgent, navigatorPlatform, touchPoints] of [
+  ['iPhone', 'Mozilla/5.0 (iPhone) Safari/605.1', 'iPhone', 5],
+  ['iPad', 'Mozilla/5.0 (iPad) Safari/605.1', 'iPad', 5],
+  ['iPad desktop mode', 'Mozilla/5.0 (Macintosh) Safari/605.1', 'MacIntel', 5],
+  ['Android', 'Mozilla/5.0 (Linux; Android 14) Chrome/120', 'Linux arm', 5],
+] as const) {
+  for (const guest of [false, true]) {
+    test(`${platform} ${guest ? 'guest' : 'account'} volume guidance matches device controls`, async ({ page }) => {
+      await page.addInitScript(({ userAgent, navigatorPlatform, touchPoints }) => {
+        Object.defineProperty(navigator, 'userAgent', { value: userAgent });
+        Object.defineProperty(navigator, 'platform', { value: navigatorPlatform });
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: touchPoints });
+      }, { userAgent, navigatorPlatform, touchPoints });
+      if (!guest) await mockFocus(page);
+      await page.goto(guest ? '/guest' : '/focus');
+      const guidance = page.getByText('Use your device’s volume buttons to adjust the music.');
+      const slider = page.getByRole('slider', { name: 'Volume' });
+      if (platform === 'Android') {
+        await expect(slider).toBeVisible();
+        await expect(guidance).toHaveCount(0);
+      } else {
+        await expect(guidance).toBeVisible();
+        await expect(slider).toHaveCount(0);
+        await expect(page.locator('.audio-volume')).not.toContainText('%');
+      }
+      await page.setViewportSize({ width: 320, height: 812 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    });
+  }
+}
+
 test('focus setup precedes today’s sessions and fits alongside the timer on wide screens', async ({ page }) => {
   await mockFocus(page);
+  await useDesktopPlatform(page);
   await page.goto('/focus');
   for (const width of [320, 768, 1000, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -620,6 +661,32 @@ test('focus setup precedes today’s sessions and fits alongside the timer on wi
     expect(volumeLabel.y + volumeLabel.height / 2).toBeCloseTo(volumeSlider.y + volumeSlider.height / 2, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
+});
+
+test('iPhone audio uses device volume and continues across navigation', async ({ page }) => {
+  await captureFocusAudio(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone) Safari/605.1' });
+  });
+  await page.route('**/api/users/me', (route) => route.fulfill({
+    json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
+  }));
+  await mockEmptySessions(page);
+  await page.goto('/focus');
+  await page.getByLabel('Task name').fill('Music through navigation');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause audio' })).toBeVisible();
+  const player = () => page.evaluate(() => {
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    return audio && { paused: audio.paused, volume: audio.volume };
+  });
+  await expect.poll(player).toEqual({ paused: false, volume: 1 });
+  await page.getByRole('link', { name: /view session history/i }).click();
+  await expect.poll(player).toEqual({ paused: false, volume: 1 });
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect(page.getByText('Use your device’s volume buttons to adjust the music.')).toBeVisible();
+  await page.getByRole('button', { name: 'Pause audio' }).click();
+  await expect.poll(player).toEqual({ paused: true, volume: 1 });
 });
 
 test('audio follows the selected timer mode and can be muted', async ({ page }) => {
@@ -913,6 +980,7 @@ test('selected audio loops without stopping a running focus timer', async ({ pag
 test('audio continues across navigation and follows the floating timer and sign out', async ({ page }) => {
   await page.clock.install();
   await captureFocusAudio(page);
+  await useDesktopPlatform(page);
   await page.route('**/api/users/me', (route) => route.fulfill({
     json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
   }));

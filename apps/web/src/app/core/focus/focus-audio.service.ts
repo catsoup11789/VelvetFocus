@@ -5,6 +5,7 @@ import type { AudioMode } from '../auth/user.types';
 import { AUDIO_TRACKS, DEFAULT_AUDIO_TRACK, type AudioPreference } from './audio-tracks';
 import { FocusTimerService } from './focus-timer.service';
 import { GUEST_USER, GuestService } from '../guest/guest.service';
+import { isIosDevice } from '../device-platform';
 
 @Injectable({ providedIn: 'root' })
 export class FocusAudioService {
@@ -27,11 +28,12 @@ export class FocusAudioService {
   private readonly mediaSeekActions = new Set<MediaSessionAction>();
   private mediaTimelineActive = false;
 
+  readonly useDeviceVolume = isIosDevice();
   readonly mode = signal<AudioMode>('focus');
   readonly track = signal<(typeof AUDIO_TRACKS)[number]['value']>(DEFAULT_AUDIO_TRACK);
   readonly error = signal('');
   readonly playing = signal(false);
-  readonly volume = signal(65);
+  readonly volume = signal(this.useDeviceVolume ? 100 : 65);
   readonly previewing = signal(false);
   readonly previewError = signal('');
   private readonly situation = computed(() => {
@@ -72,8 +74,7 @@ export class FocusAudioService {
           this.pause();
           this.applyTrack(DEFAULT_AUDIO_TRACK);
           this.error.set('');
-          this.volume.set(65);
-          this.player.volume = 0.65;
+          this.resetVolume();
         }
         return;
       }
@@ -82,8 +83,7 @@ export class FocusAudioService {
       if (ownerChanged) {
         this.stopPreview(false);
         this.pause();
-        this.volume.set(65);
-        this.player.volume = 0.65;
+        this.resetVolume();
         this.manualNextFocus = false;
       }
       this.owner = owner;
@@ -278,6 +278,10 @@ export class FocusAudioService {
   setVolume(volume: number): void {
     this.volume.set(volume);
     this.player.volume = volume / 100;
+  }
+
+  private resetVolume(): void {
+    this.setVolume(this.useDeviceVolume ? 100 : 65);
   }
 
   private async play(): Promise<boolean> {

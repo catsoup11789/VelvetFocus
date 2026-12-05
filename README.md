@@ -12,6 +12,8 @@
 
 The included lo-fi selections are from [OpenLo-Fi](https://github.com/btahir/open-lofi), whose catalog identifies them as CC0-1.0. Choose a session track on Focus or preview and save a default in Preferences. The default is Random, which picks a track at the start of each focus session; a manual selection before starting takes precedence.
 
+On iPhone and iPad, use the device volume controls to adjust the music. Other supported devices use the in-app volume slider.
+
 Guest sessions are stored on the device until successfully transferred or browser data is cleared. On shared devices, anyone who signs in can transfer unclaimed guest sessions. Once a transfer starts, remaining sessions are tied to that account for safe retries; transferring requires a browser with Web Locks support.
 
 ## Home screen

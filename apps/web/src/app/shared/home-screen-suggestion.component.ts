@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FocusTimerService } from '../core/focus/focus-timer.service';
 import { GuestService } from '../core/guest/guest.service';
+import { isIosDevice } from '../core/device-platform';
 
 const DISMISSED_KEY = 'velvetfocus.home-screen-suggestion-dismissed';
 
@@ -36,8 +37,7 @@ export class HomeScreenSuggestionComponent {
   readonly guest = inject(GuestService);
   readonly visible = signal(false);
   readonly error = signal('');
-  readonly platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  readonly platform = isIosDevice()
     ? 'ios'
     : /Android/i.test(navigator.userAgent) ? 'android' : null;
 

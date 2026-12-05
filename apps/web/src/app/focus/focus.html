@@ -207,6 +207,14 @@
             </button>
           </div>
           <div class="audio-volume">
+            @if (audio.useDeviceVolume) {
+            <span class="audio-volume__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 9v6h4l5 4V5L8 9H4Zm12-1.5a6.5 6.5 0 0 1 0 9M18.5 5a10 10 0 0 1 0 14" />
+              </svg>
+            </span>
+            <span>Use your device’s volume buttons to adjust the music.</span>
+            } @else {
             <label for="focus-volume" class="audio-volume__icon">
               <span class="vf-sr-only">Volume</span>
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -223,6 +231,7 @@
               (input)="setVolume($event)"
             />
             <span>{{ audio.volume() }}%</span>
+            }
           </div>
           @if (audio.error()) {
             <p class="audio-error" role="alert">{{ audio.error() }}</p>
