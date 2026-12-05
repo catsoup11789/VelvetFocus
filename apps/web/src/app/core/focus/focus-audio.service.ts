@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { AudioMode } from '../auth/user.types';
 import { AUDIO_TRACKS, DEFAULT_AUDIO_TRACK, type AudioPreference } from './audio-tracks';
 import { FocusTimerService } from './focus-timer.service';
+import { GUEST_USER, GuestService } from '../guest/guest.service';
 
 @Injectable({ providedIn: 'root' })
 export class FocusAudioService {
   private readonly auth = inject(AuthService);
   private readonly timer = inject(FocusTimerService);
+  private readonly guest = inject(GuestService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly player = document.createElement('audio');
   private readonly previewPlayer = document.createElement('audio');
@@ -34,7 +36,7 @@ export class FocusAudioService {
   readonly previewError = signal('');
   private readonly situation = computed(() => {
     const state = this.timer.state();
-    return `${this.auth.isAuthenticated()}:${state?.mode ?? ''}:${!!state?.deadline}:${this.mode()}`;
+    return `${this.auth.isAuthenticated() || this.guest.active()}:${state?.mode ?? ''}:${!!state?.deadline}:${this.mode()}`;
   });
   private readonly mediaTimelineSituation = computed(() => {
     const state = this.timer.state();
@@ -59,8 +61,8 @@ export class FocusAudioService {
     });
 
     effect(() => {
-      const user = this.auth.currentUser();
-      const token = this.auth.accessToken;
+      const user = this.guest.active() ? GUEST_USER : this.auth.currentUser();
+      const token = this.guest.active() ? 'guest' : this.auth.accessToken;
       if (!user || !token) {
         if (this.owner !== null) {
           this.stopPreview(false);
@@ -124,7 +126,7 @@ export class FocusAudioService {
       this.lastSituation = situation;
       const state = this.timer.state();
       const shouldPlay =
-        this.auth.isAuthenticated() &&
+        (this.auth.isAuthenticated() || this.guest.active()) &&
         !!state?.deadline &&
         this.mode() !== 'mute' &&
         (this.mode() === 'focus' ? state.mode === 'focus' : state.mode !== 'focus');
@@ -218,7 +220,7 @@ export class FocusAudioService {
     this.previewing.set(false);
     const state = this.timer.state();
     const shouldPlay = this.previewSituationChanged
-      ? this.auth.isAuthenticated() && !!state?.deadline && this.mode() !== 'mute' &&
+      ? (this.auth.isAuthenticated() || this.guest.active()) && !!state?.deadline && this.mode() !== 'mute' &&
         (this.mode() === 'focus' ? state.mode === 'focus' : state.mode !== 'focus')
       : this.resumeAfterPreview;
     this.resumeAfterPreview = false;

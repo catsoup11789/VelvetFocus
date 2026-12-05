@@ -1,5 +1,11 @@
 @if (activePage(); as active) {
-  <app-site-header [active]="active" />
+  <app-site-header [active]="active" [guest]="guestPage()" />
+}
+@if (signedIn() && guestTransfer.error()) {
+  <div class="guest-transfer-error" role="alert">
+    {{ guestTransfer.error() }}
+    <button type="button" [disabled]="guestTransfer.transferring()" (click)="guestTransfer.retry()">Retry transfer</button>
+  </div>
 }
 <router-outlet />
 <app-floating-timer />

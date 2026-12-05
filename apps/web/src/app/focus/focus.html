@@ -1,11 +1,20 @@
 <main class="focus-main">
   <div class="focus-heading">
     <div>
+      @if (isGuest) { <span class="guest-badge">Guest mode</span> }
       <h1>Make room for focus.</h1>
       <p>One task, a few good beats, and a little momentum.</p>
     </div>
     <time [attr.datetime]="now | date: 'yyyy-MM-dd'">{{ now | date: 'EEEE, MMM d' }}</time>
   </div>
+  @if (isGuest && guest.completed()) {
+    <section class="focus-panel guest-prompt" role="status" aria-label="Save your guest sessions">
+      <p>Your session is saved on this device. Create an account or sign in to keep it and see your progress.</p>
+      <a routerLink="/auth/signup">Create account</a>
+      <a routerLink="/auth/login">Sign in</a>
+      <button type="button" (click)="guest.completed.set(false)">Dismiss</button>
+    </section>
+  }
   @if (loading()) {
     <p role="status">Loading your focus settings…</p>
   }
@@ -247,9 +256,10 @@
         </div>
       </section>
       @if (alerts.error()) {
-        <p class="field-error" role="alert">{{ alerts.error() }} <a routerLink="/preferences">Open Preferences</a></p>
+        <p class="field-error" role="alert">{{ alerts.error() }} @if (!isGuest) { <a routerLink="/preferences">Open Preferences</a> }</p>
       }
       </section>
+      @if (!isGuest) {
       <aside class="focus-panel today-panel" aria-labelledby="today-title">
         <h2 id="today-title">Today’s sessions</h2>
         @if (todayError()) {
@@ -287,8 +297,12 @@
         }
         <a routerLink="/history">View session history →</a>
       </aside>
+      }
       </div>
       </div>
+      @if (isGuest) {
+        <p class="guest-note">Completed sessions stay on this device until you sign in or create an account. Clearing browser data removes them.</p>
+      }
     }
   }
 </main>

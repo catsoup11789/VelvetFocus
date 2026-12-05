@@ -5,6 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { CompletionAlertsService } from './completion-alerts.service';
 import { ToastService } from '../../shared/toast.service';
 import { Subject } from 'rxjs';
+import { GuestService } from '../guest/guest.service';
 
 export type TimerMode = 'focus' | 'short' | 'long';
 
@@ -32,6 +33,7 @@ export class FocusTimerService {
   private readonly alerts = inject(CompletionAlertsService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly guest = inject(GuestService);
   private user: UserSummary | null = null;
   private ownerToken: string | null = null;
   private readonly focusStarts = new Subject<void>();
@@ -285,6 +287,16 @@ export class FocusTimerService {
   savePending(): void {
     const pending = this.state()?.pending;
     if (!pending || this.saving()) return;
+    if (this.guest.active() && !this.ownerToken) {
+      if (this.guest.save(pending.id, pending.input)) {
+        this.update({ pending: null });
+        this.saveError.set('');
+        this.message.set('Focus complete. Your session is saved on this device.');
+      } else {
+        this.saveError.set(this.guest.error());
+      }
+      return;
+    }
     const owner = this.user?.id;
     const token = this.ownerToken;
     this.saving.set(true);
@@ -346,7 +358,9 @@ export class FocusTimerService {
     return mode === 'focus' ? 'Focus' : mode === 'short' ? 'Short break' : 'Long break';
   }
   private key(): string {
-    return `velvetfocus.timer.${this.user!.id}`;
+    return this.guest.active() && !this.ownerToken
+      ? 'velvetfocus.guest-timer'
+      : `velvetfocus.timer.${this.user!.id}`;
   }
   private update(patch: Partial<TimerState>): void {
     const state = this.state();

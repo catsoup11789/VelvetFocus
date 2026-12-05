@@ -8,10 +8,11 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
@@ -24,6 +25,8 @@ import { SessionService, type SessionPage } from '../core/sessions/session.servi
 import { SelectComponent } from '../shared/select.component';
 import { ConfirmationService } from '../shared/confirmation.service';
 import { ToastService } from '../shared/toast.service';
+import { GUEST_USER, GuestService } from '../core/guest/guest.service';
+import { GuestTransferService } from '../core/guest/guest-transfer.service';
 
 const ADD_CATEGORY = '__velvetfocus_add_new_category_option__';
 
@@ -31,7 +34,7 @@ const ADD_CATEGORY = '__velvetfocus_add_new_category_option__';
   selector: 'app-focus',
   imports: [DatePipe, FormsModule, ReactiveFormsModule, RouterLink, SelectComponent],
   templateUrl: './focus.html',
-  styleUrls: ['./focus.css', './focus-segmented.css', './focus-timer-layout.css'],
+  styleUrls: ['./focus.css', './focus-segmented.css', './focus-timer-layout.css', './guest.css'],
 })
 export class FocusComponent {
   private readonly auth = inject(AuthService);
@@ -41,10 +44,15 @@ export class FocusComponent {
   private readonly confirmations = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private selectedCategory = 'General';
   readonly timer = inject(FocusTimerService);
   readonly alerts = inject(CompletionAlertsService);
   readonly audio = inject(FocusAudioService);
+  readonly guest = inject(GuestService);
+  private readonly guestTransfer = inject(GuestTransferService);
+  readonly isGuest = this.route.snapshot.data['guest'] === true;
   readonly trackOptions = AUDIO_TRACKS;
   readonly user = signal<UserSummary | null>(null);
   readonly today = signal<SessionPage | null>(null);
@@ -61,7 +69,7 @@ export class FocusComponent {
     return ['General', ...categories.filter((category) => category !== 'General'),
       ...(current && current !== 'General' && !categories.includes(current) ? [current] : [])]
       .map((value) => ({ value, label: value }))
-      .concat({ value: ADD_CATEGORY, label: '+ Add a category' });
+      .concat(this.isGuest ? [] : [{ value: ADD_CATEGORY, label: '+ Add a category' }]);
   });
   readonly now = new Date();
   readonly taskForm = this.fb.nonNullable.group({
@@ -77,6 +85,17 @@ export class FocusComponent {
       : 0;
   });
   constructor() {
+    if (this.isGuest && this.auth.isAuthenticated()) {
+      void this.router.navigateByUrl('/focus');
+      return;
+    }
+    if (this.isGuest) {
+      this.guest.active.set(true);
+      this.destroyRef.onDestroy(() => {
+        this.timer.pause();
+        this.guest.active.set(false);
+      });
+    }
     this.taskForm.controls.category.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value === ADD_CATEGORY) {
         this.taskForm.controls.category.setValue(this.selectedCategory, { emitEvent: false });
@@ -92,12 +111,23 @@ export class FocusComponent {
     effect(() => {
       if (this.timer.message() === 'Focus complete. Session saved.') this.loadToday();
     });
+    effect(() => {
+      if (!this.isGuest && this.guestTransfer.imported()) untracked(() => this.loadToday());
+    });
     this.load();
   }
 
   load(): void {
     this.loading.set(true);
     this.error.set('');
+    if (this.isGuest) {
+      this.user.set(GUEST_USER);
+      this.timer.connect(GUEST_USER);
+      const state = this.timer.state()!;
+      this.taskForm.patchValue({ task: state.task, category: state.category });
+      this.loading.set(false);
+      return;
+    }
     this.auth
       .getProfile()
       .pipe(

@@ -9,6 +9,7 @@ import { FloatingTimerComponent } from './shared/floating-timer.component';
 import { ConfirmationDialogComponent } from './shared/confirmation-dialog.component';
 import { SiteHeaderComponent } from './shared/site-header.component';
 import { ToastComponent } from './shared/toast.component';
+import { GuestTransferService } from './core/guest/guest-transfer.service';
 
 @Component({
   imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent, ToastComponent],
@@ -21,13 +22,16 @@ export class App {
   private readonly focusAudio = inject(FocusAudioService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  readonly guestTransfer = inject(GuestTransferService);
+  readonly signedIn = this.auth.isAuthenticated;
   private readonly navigation = toSignal(
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), startWith(null)),
   );
   readonly activePage = computed<'focus' | 'history' | 'stats' | 'preferences' | null>(() => {
     this.navigation();
-    if (!this.auth.isAuthenticated()) return null;
     const path = this.router.url.split(/[?#]/, 1)[0];
+    if (path === '/guest' && !this.auth.isAuthenticated()) return 'focus';
+    if (!this.auth.isAuthenticated()) return null;
     switch (path) {
       case '/focus': return 'focus';
       case '/history': return 'history';
@@ -35,5 +39,9 @@ export class App {
       case '/preferences': return 'preferences';
       default: return null;
     }
+  });
+  readonly guestPage = computed(() => {
+    this.navigation();
+    return this.router.url.split(/[?#]/, 1)[0] === '/guest' && !this.auth.isAuthenticated();
   });
 }

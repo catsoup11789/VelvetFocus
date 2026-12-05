@@ -246,6 +246,7 @@
 
       @if (mode() === 'login') {
         <a class="auth-secondary" routerLink="/auth/signup">New here? Create an account</a>
+        <a class="auth-secondary" routerLink="/guest">Try as a guest</a>
       } @else if (mode() === 'signup') {
         <a class="auth-secondary" routerLink="/auth/login">Already have an account? Log in</a>
       } @else if (mode() === 'forgot-password' || mode() === 'reset-password') {

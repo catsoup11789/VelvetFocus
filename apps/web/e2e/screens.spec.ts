@@ -367,7 +367,7 @@ test.describe('profile and preferences', () => {
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().top));
     expect(hierarchy[0]).toBeLessThan(hierarchy[1]!);
     expect(hierarchy[1]).toBeLessThan(hierarchy[2]!);
-    await expect(page.locator('.profile-form')).toContainText('Save your timer and audio defaults together.');
+    await expect(page.locator('.profile-form')).toContainText('Save your timer, audio, and appearance defaults together.');
     await expect(page.locator('.profile-categories')).toContainText('saved right away');
     await expect(page.locator('.profile-categories').locator('form')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
@@ -406,7 +406,7 @@ test.describe('profile and preferences', () => {
     for (const name of ['Timer Durations', 'Lo-Fi Audio Defaults', 'Timer completion alerts', 'Categories', 'Account Info']) {
       await expect(page.getByRole('heading', { name }).locator('svg[aria-hidden="true"]')).toHaveCount(1);
     }
-    await expect(form.getByText('Save your timer and audio defaults to use them across devices.')).toBeVisible();
+    await expect(form.getByText('Save your timer, audio, and appearance defaults to use them across devices.')).toBeVisible();
     const copy = form.locator('.profile-save-row > p');
     await page.evaluate(() => document.fonts.ready);
     const copyBounds = await copy.evaluate((element) => {

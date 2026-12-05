@@ -103,6 +103,9 @@
     border-radius: 0.8rem;
     background: var(--color-timer-inactive, var(--color-field));
   }
+  .site-nav--guest {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .site-account {
     display: none;
   }

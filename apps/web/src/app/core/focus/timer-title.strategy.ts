@@ -3,12 +3,14 @@ import { Title } from '@angular/platform-browser';
 import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { FocusTimerService } from './focus-timer.service';
+import { GuestService } from '../guest/guest.service';
 
 @Injectable()
 export class TimerTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
   private readonly timer = inject(FocusTimerService);
   private readonly auth = inject(AuthService);
+  private readonly guest = inject(GuestService);
   private readonly routeTitle = signal('VelvetFocus');
 
   constructor() {
@@ -16,7 +18,7 @@ export class TimerTitleStrategy extends TitleStrategy {
     effect(() => {
       const state = this.timer.state();
       const fallback = this.routeTitle();
-      if (!this.auth.isAuthenticated() || !state ||
+      if ((!this.auth.isAuthenticated() && !this.guest.active()) || !state ||
           (!state.deadline && state.remainingMs >= state.durationMs)) {
         this.title.setTitle(fallback);
         return;

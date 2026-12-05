@@ -5,6 +5,9 @@ import { ProfileComponent } from './profile/profile.component';
 import { HistoryComponent } from './history/history.component';
 import { FocusComponent } from './focus/focus.component';
 import { StatsComponent } from './stats/stats.component';
+import { inject } from '@angular/core';
+import { FocusTimerService } from './core/focus/focus-timer.service';
+import { ConfirmationService } from './shared/confirmation.service';
 
 export const routes: Routes = [
   {
@@ -49,6 +52,22 @@ export const routes: Routes = [
     component: AuthComponent,
     data: { mode: 'reset-complete' },
     title: 'Password updated | VelvetFocus',
+  },
+  {
+    path: 'guest',
+    component: FocusComponent,
+    data: { guest: true },
+    canDeactivate: [() => {
+      const timer = inject(FocusTimerService);
+      return timer.state()?.pending && timer.saveError()
+        ? inject(ConfirmationService).confirm({
+            title: 'Leave without saving this session?',
+            message: 'This session couldn’t be saved on this device. It won’t transfer to an account unless you return to this tab and retry saving it.',
+            confirmLabel: 'Leave anyway',
+          })
+        : true;
+    }],
+    title: 'Focus | VelvetFocus',
   },
   {
     path: 'focus',

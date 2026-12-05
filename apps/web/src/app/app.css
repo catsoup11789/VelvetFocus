@@ -1,0 +1,12 @@
+.guest-transfer-error {
+  width: min(100% - 2rem, 80rem);
+  margin: 1rem auto;
+  padding: 1rem;
+  border: 1px solid var(--color-error);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.guest-transfer-error button {
+  margin-left: 0.5rem;
+}
