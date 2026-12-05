@@ -539,6 +539,61 @@ test('audio follows the selected timer mode and can be muted', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Play audio' })).toBeDisabled();
 });
 
+test('media timeline follows focus progress without seeking the timer or audio', async ({ page }) => {
+  await page.clock.install();
+  await captureFocusAudio(page);
+  await page.addInitScript(() => {
+    const state = window as Window & {
+      mediaPosition?: MediaPositionState;
+      mediaActions?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>>;
+    };
+    state.mediaActions = {};
+    navigator.mediaSession.setPositionState = (position) => { state.mediaPosition = position; };
+    navigator.mediaSession.setActionHandler = (action, handler) => { state.mediaActions![action] = handler; };
+  });
+  await page.route('**/api/users/me', (route) =>
+    route.fulfill({ json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } } }),
+  );
+  await mockSuccessfulSessionSave(page);
+  await page.goto('/focus');
+  await page.getByLabel('Task name').fill('Focus progress');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause audio' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition?.duration,
+  )).toBe(60);
+  await page.clock.fastForward('00:10');
+  const seek = await page.evaluate(() => {
+    const state = window as Window & {
+      focusAudio?: HTMLAudioElement;
+      mediaActions?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>>;
+      mediaPosition?: MediaPositionState;
+    };
+    const before = state.focusAudio!.currentTime;
+    state.mediaActions!.seekto!({ action: 'seekto', seekTime: 45 });
+    return { before, after: state.focusAudio!.currentTime, position: state.mediaPosition };
+  });
+  expect(seek.after).toBe(seek.before);
+  expect(seek.position?.position).toBeCloseTo(10, 0);
+  await expect(page).toHaveTitle('00:50 · Focus | VelvetFocus');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition,
+  )).toBeUndefined();
+  expect(await page.evaluate(() =>
+    (window as Window & { mediaActions?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>> })
+      .mediaActions?.seekto,
+  )).toBeNull();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition?.position,
+  )).toBeCloseTo(10, 0);
+  await page.clock.fastForward('00:51');
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition,
+  )).toBeUndefined();
+});
+
 test('random preference selects a track for each new focus session but not resumes', async ({ page }) => {
   await page.clock.install();
   await page.addInitScript(() => {

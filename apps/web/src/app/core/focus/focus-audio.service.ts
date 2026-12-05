@@ -22,6 +22,8 @@ export class FocusAudioService {
   private previewRequest = 0;
   private resumeAfterPreview = false;
   private previewSituationChanged = false;
+  private readonly mediaSeekActions = new Set<MediaSessionAction>();
+  private mediaTimelineActive = false;
 
   readonly mode = signal<AudioMode>('focus');
   readonly track = signal<(typeof AUDIO_TRACKS)[number]['value']>(DEFAULT_AUDIO_TRACK);
@@ -33,6 +35,12 @@ export class FocusAudioService {
   private readonly situation = computed(() => {
     const state = this.timer.state();
     return `${this.auth.isAuthenticated()}:${state?.mode ?? ''}:${!!state?.deadline}:${this.mode()}`;
+  });
+  private readonly mediaTimelineSituation = computed(() => {
+    const state = this.timer.state();
+    return state?.mode === 'focus' && state.deadline && this.playing() && !this.previewing()
+      ? `${state.deadline}:${state.durationMs}`
+      : '';
   });
 
   constructor() {
@@ -129,10 +137,52 @@ export class FocusAudioService {
         else this.pause();
       });
     });
+    effect(() => {
+      this.mediaTimelineSituation();
+      untracked(() => this.updateMediaTimeline());
+    });
+    const refreshMediaTimeline = () => this.updateMediaTimeline();
+    document.addEventListener('visibilitychange', refreshMediaTimeline);
     this.destroyRef.onDestroy(() => {
+      document.removeEventListener('visibilitychange', refreshMediaTimeline);
+      this.clearMediaTimeline();
       this.stopPreview(false);
       this.pause();
     });
+  }
+
+  private updateMediaTimeline(): void {
+    if (!('mediaSession' in navigator) || !('setPositionState' in navigator.mediaSession)) return;
+    const state = this.timer.state();
+    if (!state || state.mode !== 'focus' || !state.deadline || !this.playing() || this.previewing()) {
+      this.clearMediaTimeline();
+      return;
+    }
+
+    const session = navigator.mediaSession;
+    if (!this.mediaTimelineActive) {
+      for (const action of ['seekto', 'seekbackward', 'seekforward'] as const) {
+        try {
+          session.setActionHandler(action, () => this.updateMediaTimeline());
+          this.mediaSeekActions.add(action);
+        } catch (error) {
+          if (!(error instanceof DOMException) || error.name !== 'NotSupportedError') throw error;
+        }
+      }
+      this.mediaTimelineActive = true;
+    }
+    const duration = state.durationMs / 1000;
+    const remaining = Math.max(0, Math.min(state.durationMs, state.deadline - Date.now())) / 1000;
+    session.setPositionState({ duration, position: duration - remaining, playbackRate: 1 });
+  }
+
+  private clearMediaTimeline(): void {
+    if (!this.mediaTimelineActive) return;
+    const session = navigator.mediaSession;
+    session.setPositionState();
+    for (const action of this.mediaSeekActions) session.setActionHandler(action, null);
+    this.mediaSeekActions.clear();
+    this.mediaTimelineActive = false;
   }
 
   async preview(value: string): Promise<void> {
