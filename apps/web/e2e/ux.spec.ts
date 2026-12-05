@@ -20,9 +20,12 @@ async function setup(page: import('@playwright/test').Page) {
 
 test('required labels use consistent pills without changing accessible field names', async ({ page }) => {
   await setup(page);
-  await page.goto('/auth/login');
-  await expect(page.getByLabel('Email address')).toHaveAttribute('required', '');
-  await expect(page.locator('label[for="auth-email"] .vf-required')).toHaveText('Required');
+  for (const path of ['/auth/login', '/auth/signup']) {
+    await page.goto(path);
+    await expect(page.getByLabel('Email address')).toHaveAttribute('required', '');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('required', '');
+    await expect(page.locator('.auth-form .vf-required')).toHaveCount(0);
+  }
   await page.goto('/focus');
   await expect(page.getByLabel('Task name')).toHaveAttribute('required', '');
   await expect(page.locator('label[for="focus-task"] .vf-required')).toBeVisible();
@@ -899,7 +902,11 @@ test('login opens Focus while preserving protected return destinations', async (
   await page.route('**/api/auth/login', (route) => route.fulfill({ json: { token: 'test-token', user } }));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
   await page.route('**/api/sessions**', (route) => route.fulfill({ json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] } }));
-  await page.goto('/auth/login');
+  await page.goto('/');
+  await expect(page).toHaveURL('/');
+  await expect(page).toHaveTitle('Sign in | VelvetFocus');
+  await page.reload();
+  await expect(page).toHaveURL('/');
   await page.getByLabel('Email address').fill('river@example.test');
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('test-password');
   await page.getByRole('button', { name: /log\s?in/i }).click();

@@ -7,7 +7,13 @@ import { FocusComponent } from './focus/focus.component';
 import { StatsComponent } from './stats/stats.component';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  {
+    path: '',
+    pathMatch: 'full',
+    component: AuthComponent,
+    data: { mode: 'login' },
+    title: 'Sign in | VelvetFocus',
+  },
   {
     path: 'auth/login',
     component: AuthComponent,
