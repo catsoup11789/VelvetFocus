@@ -1,5 +1,6 @@
 import { Component, ElementRef, HostListener, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { safeAreaInsets } from './safe-area';
 
 export interface SelectOption {
   value: string;
@@ -138,11 +139,12 @@ export class SelectComponent implements ControlValueAccessor {
 
   private position(): void {
     const rect = this.element.nativeElement.querySelector('button')!.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - 8;
-    const above = rect.top - 8;
-    const height = Math.min(256, Math.max(below, above));
+    const safe = safeAreaInsets();
+    const below = window.innerHeight - safe.bottom - rect.bottom - 8;
+    const above = rect.top - safe.top - 8;
+    const height = Math.max(0, Math.min(256, Math.max(below, above)));
     this.menuHeight.set(height);
-    this.menuTop.set(below >= Math.min(256, above) ? rect.bottom + 4 : Math.max(4, rect.top - height - 4));
+    this.menuTop.set(below >= Math.min(256, above) ? rect.bottom + 4 : Math.max(safe.top + 4, rect.top - height - 4));
     this.menuLeft.set(rect.left);
     this.menuWidth.set(rect.width);
   }

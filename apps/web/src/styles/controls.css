@@ -4,10 +4,14 @@
 
 html {
   --floating-timer-height: 15rem;
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
 
   min-width: 20rem;
   scrollbar-gutter: stable;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: calc(5rem + var(--safe-area-top));
   color: var(--color-text);
   background-color: var(--color-canvas);
   font-family: var(--font-family-base), sans-serif;
@@ -19,9 +23,16 @@ body {
   min-width: 20rem;
   min-height: 100vh;
   margin: 0;
+  padding: var(--safe-area-top) var(--safe-area-right) var(--safe-area-bottom) var(--safe-area-left);
   color: var(--color-text);
   background-color: var(--color-canvas);
   font-size: 1.21rem;
+}
+
+dialog[open]:is(.history-dialog, .confirmation-dialog, .timer-task-dialog) {
+  inset: var(--safe-area-top) var(--safe-area-right) var(--safe-area-bottom) var(--safe-area-left);
+  max-width: calc(100% - 2rem - var(--safe-area-left) - var(--safe-area-right));
+  max-height: calc(100dvh - 2rem - var(--safe-area-top) - var(--safe-area-bottom));
 }
 
 .vf-brand {
@@ -82,7 +93,7 @@ body {
   color: var(--color-accent);
 }
 html:has(.timer-float) {
-  scroll-padding-bottom: calc(var(--floating-timer-height, 15rem) + 1rem);
+  scroll-padding-bottom: calc(var(--floating-timer-height, 15rem) + 1rem + var(--safe-area-bottom));
 }
 body:has(.timer-float) main {
   padding-bottom: calc(var(--floating-timer-height, 15rem) + 1rem);
@@ -189,7 +200,7 @@ body:has(.timer-float) main {
 }
 
 @media (max-width: 1399px) {
-  html { scroll-padding-top: 9rem; }
+  html { scroll-padding-top: calc(9rem + var(--safe-area-top)); }
 
   .focus-main .focus-heading,
   .history-main .history-heading {

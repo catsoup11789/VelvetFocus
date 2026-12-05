@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, HostListener, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { safeAreaInsets } from './safe-area';
 
 interface CalendarDay {
   key: string;
@@ -278,11 +279,12 @@ export class DateTimeComponent implements ControlValueAccessor {
     const width = calendar.offsetWidth;
     const height = calendar.offsetHeight;
     const margin = 8;
-    const below = window.innerHeight - rect.bottom - margin;
-    const above = rect.top - margin;
+    const safe = safeAreaInsets();
+    const below = window.innerHeight - safe.bottom - rect.bottom - margin;
+    const above = rect.top - safe.top - margin;
     const top = below >= height || below >= above ? rect.bottom + 4 : rect.top - height - 4;
-    calendar.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
-    calendar.style.top = `${Math.max(margin, Math.min(top, window.innerHeight - height - margin))}px`;
+    calendar.style.left = `${Math.max(safe.left + margin, Math.min(rect.left, window.innerWidth - safe.right - width - margin))}px`;
+    calendar.style.top = `${Math.max(safe.top + margin, Math.min(top, window.innerHeight - safe.bottom - height - margin))}px`;
   }
   private renderDays(): void {
     this.monthLabel.set(this.month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));

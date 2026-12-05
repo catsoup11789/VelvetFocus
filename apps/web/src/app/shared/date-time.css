@@ -32,8 +32,8 @@ input[aria-invalid='true'] { border-color: var(--color-error); }
   position: fixed;
   inset: auto;
   z-index: 100;
-  width: min(20rem, calc(100vw - 1rem));
-  max-height: calc(100dvh - 1rem);
+  width: min(20rem, calc(100vw - 1rem - var(--safe-area-left) - var(--safe-area-right)));
+  max-height: calc(100dvh - 1rem - var(--safe-area-top) - var(--safe-area-bottom));
   overflow: auto;
   margin: 0;
   padding: 0.75rem;

@@ -1,11 +1,11 @@
 .timer-float {
   position: fixed;
   z-index: 20;
-  right: 1rem;
-  bottom: 1rem;
+  right: calc(1rem + var(--safe-area-right));
+  bottom: calc(1rem + var(--safe-area-bottom));
   display: grid;
   gap: 0.5rem;
-  width: min(25rem, 100% - 2rem);
+  width: min(25rem, 100% - 2rem - var(--safe-area-left) - var(--safe-area-right));
   max-height: min(19rem, 50dvh);
   overflow: auto;
   padding: 0.85rem 1rem;

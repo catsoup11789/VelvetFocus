@@ -1,9 +1,9 @@
 .toast-region {
   position: fixed;
-  bottom: 1rem;
-  left: 1rem;
+  bottom: calc(1rem + var(--safe-area-bottom));
+  left: calc(1rem + var(--safe-area-left));
   z-index: 100;
-  width: min(calc(100vw - 2rem), 29rem);
+  width: min(calc(100vw - 2rem - var(--safe-area-left) - var(--safe-area-right)), 29rem);
   pointer-events: none;
 }
 

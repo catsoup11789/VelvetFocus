@@ -627,6 +627,83 @@ test('header remains visible and usable while scrolling', async ({ page }) => {
   await expect(header.getByRole('link', { name: /history/i })).toHaveAttribute('aria-current', 'page');
 });
 
+test('sticky header keeps branding and navigation inside the mobile safe area', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const path of ['/focus', '/history', '/stats', '/preferences']) {
+    await page.goto(path);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safe-area-top', '47px');
+      document.documentElement.style.setProperty('--safe-area-bottom', '34px');
+      document.querySelector('main')!.style.minHeight = '3000px';
+      window.scrollTo(0, 1000);
+    });
+    const header = page.locator('.site-header');
+    await expect(header).toHaveClass(/site-header--compact/);
+    await expect.poll(async () => (await header.boundingBox())!.y).toBe(47);
+    const brand = (await header.locator('.site-brand__wordmark').boundingBox())!;
+    const nav = (await header.locator('.site-nav').boundingBox())!;
+    expect(brand.y).toBeGreaterThanOrEqual(47);
+    expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+    expect(nav.y + nav.height).toBeLessThan(812 - 34);
+    for (const link of await header.locator('.site-nav > a').all()) {
+      expect(await link.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      })).toBe(true);
+    }
+  }
+});
+
+test('guest sticky header stays inside the mobile safe area', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/guest');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--safe-area-top', '47px');
+    document.querySelector('main')!.style.minHeight = '3000px';
+    window.scrollTo(0, 1000);
+  });
+  const guestHeader = page.locator('.site-header');
+  await expect(guestHeader).toHaveClass(/site-header--compact/);
+  await expect.poll(async () => (await guestHeader.boundingBox())!.y).toBe(47);
+  expect((await guestHeader.locator('.site-brand__wordmark').boundingBox())!.y).toBeGreaterThanOrEqual(47);
+  await expect(guestHeader.getByRole('navigation', { name: 'Guest navigation' })).toBeVisible();
+  await guestHeader.getByRole('link', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/auth\/login$/);
+});
+
+test('mobile dialogs and popovers respect safe-area insets', async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.goto('/history');
+  await page.evaluate(() => {
+    for (const [side, value] of Object.entries({ top: 47, right: 24, bottom: 34, left: 24 })) {
+      document.documentElement.style.setProperty(`--safe-area-${side}`, `${value}px`);
+    }
+  });
+  const expectInSafeArea = async (selector: import('@playwright/test').Locator) => {
+    const box = (await selector.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(24);
+    expect(box.y).toBeGreaterThanOrEqual(47);
+    expect(box.x + box.width).toBeLessThanOrEqual(390 - 24);
+    expect(box.y + box.height).toBeLessThanOrEqual(812 - 34);
+  };
+  await openHistoryFilters(page);
+  await page.getByRole('combobox', { name: 'Date range' }).click();
+  await expectInSafeArea(page.getByRole('listbox', { name: 'Date range' }));
+  await page.getByRole('option', { name: 'Choose dates' }).click();
+  await page.getByRole('button', { name: 'Choose from date from calendar' }).click();
+  await expectInSafeArea(page.getByRole('region', { name: 'Choose a date' }));
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Add Manual Session' }).click();
+  await expectInSafeArea(page.locator('.history-dialog'));
+  await page.getByLabel('Task name (required)').fill('Safe area test');
+  await page.getByRole('button', { name: 'Choose date from calendar' }).click();
+  await expectInSafeArea(page.getByRole('region', { name: 'Choose a date' }));
+});
+
 test('mobile and tablet navigation uses touch-friendly tabs without clipping', async ({ page }) => {
   await setup(page);
   for (const width of [320, 390, 659, 660, 719, 720, 768, 1024, 1399]) {
@@ -791,6 +868,15 @@ test('focused page controls scroll clear of the sticky header', async ({ page })
     const fieldBox = (await field.boundingBox())!;
     const headerBox = (await page.locator('.site-header').boundingBox())!;
     expect(fieldBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty('--safe-area-top', '47px');
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await field.blur();
+    await field.focus();
+    const safeFieldBox = (await field.boundingBox())!;
+    const safeHeaderBox = (await page.locator('.site-header').boundingBox())!;
+    expect(safeFieldBox.y).toBeGreaterThanOrEqual(safeHeaderBox.y + safeHeaderBox.height);
   }
 });
 
