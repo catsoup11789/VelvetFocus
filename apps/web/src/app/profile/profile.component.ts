@@ -77,6 +77,14 @@ export class ProfileComponent {
     await this.alerts.setChime(control.checked);
     control.checked = this.alerts.chime();
   }
+
+  signOut(): void {
+    this.timer.pause();
+    this.authService.signOut();
+    this.timer.tick();
+    this.toast.dismiss();
+    void this.router.navigateByUrl('/auth/login');
+  }
   async setNotifications(control: HTMLInputElement): Promise<void> {
     await this.alerts.setNotifications(control.checked);
     control.checked = this.alerts.notifications();

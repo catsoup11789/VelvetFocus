@@ -1,7 +1,5 @@
-import { Component, HostListener, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../core/auth/auth.service';
-import { FocusTimerService } from '../core/focus/focus-timer.service';
+import { Component, HostListener, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-site-header',
@@ -25,19 +23,12 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
           <a class="site-nav__account-tab" routerLink="/preferences" [attr.aria-current]="active() === 'preferences' ? 'page' : null">
             <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span>Preferences</span>
           </a>
-          <button class="site-nav__account-tab" type="button" (click)="signOut()">
-            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg><span>Sign out</span>
-          </button>
         </nav>
         <div class="site-account">
           <a class="site-preferences" routerLink="/preferences"
             [attr.aria-current]="active() === 'preferences' ? 'page' : null">
             <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span>Preferences</span>
           </a>
-          <button class="site-sign-out" type="button" (click)="signOut()">
-            <span>Sign out</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
-          </button>
         </div>
       </div>
     </header>
@@ -46,9 +37,6 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
 export class SiteHeaderComponent {
   readonly active = input.required<'focus' | 'history' | 'stats' | 'preferences'>();
   readonly scrolled = signal(window.scrollY > 80);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly timer = inject(FocusTimerService);
 
   @HostListener('window:scroll')
   onScroll(): void {
@@ -59,10 +47,4 @@ export class SiteHeaderComponent {
     }
   }
 
-  signOut(): void {
-    this.timer.pause();
-    this.auth.signOut();
-    this.timer.tick();
-    void this.router.navigate(['/auth/login']);
-  }
 }

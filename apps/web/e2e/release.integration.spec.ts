@@ -27,6 +27,7 @@ test('accounts remain isolated across signup, sign-out, login, and session opera
   await page.getByRole('button', { name: 'Save session' }).click();
   const created = await (await create).json() as { session: { id: string } };
   await expect(page.getByText('Private release session', { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await signup(secondEmail);
   await page.getByRole('link', { name: /session history|history/i }).click();
@@ -47,6 +48,7 @@ test('accounts remain isolated across signup, sign-out, login, and session opera
     return results;
   }, created.session.id);
   expect(access).toEqual([404, 404, 404]);
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByLabel('Email address').fill(firstEmail);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);

@@ -733,14 +733,51 @@ test('navigation actions remain keyboard accessible and sign out at each layout'
     }
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Account Info' })).toBeVisible();
     const signOut = page.getByRole('button', { name: 'Sign out' });
+    const detailsBox = (await page.locator('.profile-account__details').boundingBox())!;
+    const signOutBox = (await signOut.boundingBox())!;
+    expect(signOutBox.x).toBeCloseTo(detailsBox.x, 0);
+    expect(signOutBox.y - (detailsBox.y + detailsBox.height)).toBeGreaterThanOrEqual(16);
+    await page.keyboard.press('Tab');
     await signOut.focus();
+    await expect(signOut).toBeFocused();
     await expect(signOut).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/auth\/login/);
     await expect(page.locator('app-toast .toast')).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
   }
+});
+
+test('sign out remains available when preferences fail to load', async ({ page }) => {
+  await setup(page);
+  await page.route('**/api/users/me', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/preferences');
+  await expect(page.getByRole('alert')).toContainText('Your profile didn’t load.');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/auth\/login/);
+  expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
+  await expect(page.locator('app-toast .toast')).toHaveCount(0);
+});
+
+test('signing out pauses the running timer without a toast', async ({ page }) => {
+  await setup(page);
+  await page.goto('/focus');
+  await page.getByLabel('Task name').fill('A task');
+  await page.getByRole('button', { name: /^start$/i }).click();
+  await expect.poll(async () => page.evaluate(() => {
+    const saved = sessionStorage.getItem('velvetfocus.timer.ux-user');
+    return saved ? JSON.parse(saved).deadline : null;
+  })).not.toBeNull();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Account Info' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/auth\/login/);
+  await expect(page.locator('app-toast .toast')).toHaveCount(0);
+  const saved = await page.evaluate(() => sessionStorage.getItem('velvetfocus.timer.ux-user'));
+  expect(saved).toBeTruthy();
+  expect(JSON.parse(saved!).deadline).toBeNull();
 });
 
 test('focused page controls scroll clear of the sticky header', async ({ page }) => {
