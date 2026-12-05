@@ -33,6 +33,7 @@ export interface UserShape {
   passwordHash: string;
   passwordResetTokenHash?: string;
   passwordResetExpiresAt?: Date;
+  sessionWriteVersion?: number;
   categories: string[];
   preferences: UserPreferences;
 }
@@ -84,6 +85,11 @@ const userSchema = new Schema<UserShape>(
     },
     passwordResetExpiresAt: {
       type: Date,
+      select: false,
+    },
+    sessionWriteVersion: {
+      type: Number,
+      default: 0,
       select: false,
     },
     categories: {

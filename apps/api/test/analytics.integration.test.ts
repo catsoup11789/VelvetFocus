@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../src/app.js';
 import { Session } from '../src/models/session.model.js';
+import { User } from '../src/models/user.model.js';
 
 const uri = process.env['TEST_MONGODB_URI'];
 const secret = 'analytics-test-secret-at-least-32-characters';
@@ -20,6 +21,7 @@ before(async () => {
   await mongoose.connect(uri, {
     dbName: `velvetfocus_analytics_${randomUUID().replaceAll('-', '')}`,
   });
+  await User.create({ _id: userId, username: 'Test user', email: 'analytics@example.test', passwordHash: 'test-hash' });
   server = createApp(secret).listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/analytics/summary`;
@@ -121,10 +123,9 @@ test(
       timezone: 'UTC',
     });
     assert.equal((await fetch(`${base}?${query}`)).status, 401);
-    const emptyToken = jwt.sign(
-      { sub: new mongoose.Types.ObjectId().toString() },
-      secret,
-    );
+    const emptyUser = new mongoose.Types.ObjectId();
+    await User.create({ _id: emptyUser, username: 'Empty user', email: 'empty@example.test', passwordHash: 'test-hash' });
+    const emptyToken = jwt.sign({ sub: emptyUser.toString() }, secret);
     const empty = await fetch(`${base}?${query}`, {
       headers: { authorization: `Bearer ${emptyToken}` },
     });

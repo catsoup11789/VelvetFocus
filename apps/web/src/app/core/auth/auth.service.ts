@@ -75,6 +75,10 @@ export class AuthService {
       .pipe(tap(({ user }) => this.userState.set(user)));
   }
 
+  deleteAccount(password: string): Observable<void> {
+    return this.http.delete<void>('/api/users/me', { body: { password } });
+  }
+
   signOut(): void {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     this.tokenState.set(null);

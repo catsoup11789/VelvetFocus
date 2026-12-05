@@ -1,12 +1,14 @@
 import { Router } from "express";
-import { Types, type FilterQuery } from "mongoose";
+import mongoose, { Types, type ClientSession, type FilterQuery } from "mongoose";
 import { z } from "zod";
 import {
   createAuthMiddleware,
   getAuthenticatedUserId,
 } from "../auth.middleware.js";
 import { ApiError } from "../errors.js";
+import { supportsTransactions } from "../database.js";
 import { Session, type SessionShape } from "../models/session.model.js";
+import { User } from "../models/user.model.js";
 import { parseBody } from "../validation.js";
 
 const sessionFields = z.object({
@@ -111,25 +113,38 @@ export function createSessionsRouter(jwtSecret: string): Router {
     const body = parseBody(createSchema, request.body);
     const { completionId, ...fields } = body;
     const userId = getAuthenticatedUserId(request);
-    if (completionId) {
-      const existing = await Session.findOne({
-        _id: completionId,
-        userId,
-        isManual: false,
-      });
-      if (existing) {
-        response.status(200).json({ session: presentSession(existing) });
-        return;
+    const create = async (dbSession?: ClientSession) => {
+      const owner = await User.updateOne(
+        { _id: userId },
+        { $inc: { sessionWriteVersion: 1 } },
+        { session: dbSession },
+      );
+      if (!owner.matchedCount) throw new ApiError(401, "UNAUTHORIZED", "Your session has expired. Sign in again to continue.");
+      if (completionId) {
+        const existing = await Session.findOne({ _id: completionId, userId, isManual: false }).session(dbSession ?? null);
+        if (existing) return { session: existing, created: false };
       }
-    }
-    let session;
-    try {
-      session = await Session.create({
+      const [session] = await Session.create([{
         ...fields,
         ...(completionId ? { _id: new Types.ObjectId(completionId) } : {}),
         userId,
         completedAt: new Date(body.completedAt),
-      });
+      }], { session: dbSession });
+      return { session: session!, created: true };
+    };
+    try {
+      let result: Awaited<ReturnType<typeof create>>;
+      if (await supportsTransactions()) {
+        const dbSession = await mongoose.startSession();
+        try {
+          result = await dbSession.withTransaction(() => create(dbSession));
+        } finally {
+          await dbSession.endSession();
+        }
+      } else {
+        result = await create();
+      }
+      response.status(result.created ? 201 : 200).json({ session: presentSession(result.session) });
     } catch (error: unknown) {
       if (
         completionId &&
@@ -154,7 +169,6 @@ export function createSessionsRouter(jwtSecret: string): Router {
       }
       throw error;
     }
-    response.status(201).json({ session: presentSession(session) });
   });
 
   router.get("/:id", async (request, response) => {

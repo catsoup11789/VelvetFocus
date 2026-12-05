@@ -6,6 +6,7 @@
 - Task categories, optional looping audio, completion chime, and browser notifications.
 - Automatic and manual session logging, searchable history sortable by date, task, category, or duration, and weekly statistics.
 - Account authentication and optional email-based password recovery.
+- Password-confirmed account deletion removes the account and its session history.
 - Installable home-screen app with a standalone window and VelvetFocus icon.
 
 The included lo-fi selections are from [OpenLo-Fi](https://github.com/btahir/open-lofi), whose catalog identifies them as CC0-1.0. Choose a session track on Focus or preview and save a default in Preferences. The default is Random, which picks a track at the start of each focus session; a manual selection before starting takes precedence.
@@ -43,6 +44,7 @@ Open VelvetFocus over HTTPS on your device. On iPhone or iPad, use Safari's Shar
 
 Never commit credentials or database connection strings containing secrets.
 When SMTP is disabled, the login page hides password recovery and direct recovery requests show it as unavailable.
+Account deletion requires MongoDB transactions (a replica set or sharded cluster). Standalone MongoDB supports the rest of the app, but account deletion returns an unavailable message. Deletion also clears the current browser session’s account-specific timer and audio data; device-local notification and chime settings are shared browser settings.
 
 ## Tests
 

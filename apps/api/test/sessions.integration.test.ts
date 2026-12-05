@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import { createApp } from "../src/app.js";
+import { User } from "../src/models/user.model.js";
 
 const uri = process.env["TEST_MONGODB_URI"];
 const secret = "integration-test-secret-with-at-least-32-characters";
@@ -24,11 +25,16 @@ const body = {
   isManual: true,
 };
 
+async function createUser(id: string): Promise<void> {
+  await User.create({ _id: id, username: "Test user", email: `${id}@example.test`, passwordHash: "test-hash" });
+}
+
 before(async () => {
   if (!uri) return;
   await mongoose.connect(uri, {
     dbName: `velvetfocus_test_${randomUUID().replaceAll("-", "")}`,
   });
+  await Promise.all([firstUser, otherUser].map((id) => createUser(id)));
   server = createApp(secret).listen(0);
   await new Promise<void>((resolve) => server.once("listening", resolve));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/sessions`;
@@ -130,10 +136,9 @@ test(
   "timer session completion can be retried without creating duplicates",
   { skip: !uri },
   async () => {
-    const token = jwt.sign(
-      { sub: new mongoose.Types.ObjectId().toString() },
-      secret,
-    );
+    const user = new mongoose.Types.ObjectId().toString();
+    await createUser(user);
+    const token = jwt.sign({ sub: user }, secret);
     const completionId = new mongoose.Types.ObjectId().toString();
     const timer = { ...body, isManual: false, completionId };
     const first = await request("", "POST", token, timer);
@@ -158,7 +163,9 @@ test(
   "sorts all matching sessions before pagination and validates sort parameters",
   { skip: !uri },
   async () => {
-    const token = jwt.sign({ sub: new mongoose.Types.ObjectId().toString() }, secret);
+    const user = new mongoose.Types.ObjectId().toString();
+    await createUser(user);
+    const token = jwt.sign({ sub: user }, secret);
     for (const [taskName, category, durationMinutes, completedAt] of [
       ["zebra", "Coding", 30, "2026-03-03T00:00:00.000Z"],
       ["Apple", "Coding", 10, "2026-03-01T00:00:00.000Z"],
@@ -196,6 +203,7 @@ test(
   { skip: !uri },
   async () => {
     const user = new mongoose.Types.ObjectId().toString();
+    await createUser(user);
     const token = jwt.sign({ sub: user }, secret);
     for (const [taskName, category, completedAt, durationMinutes] of [
       ["Literal [task]", "Old category", "2026-03-01T00:00:00.000Z", 20],
@@ -214,6 +222,7 @@ test(
         ).status,
         201,
       );
+
     }
 
     const response = await request(

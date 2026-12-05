@@ -1,6 +1,7 @@
 import { afterNextRender, Component, DestroyRef, Injector, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { SelectComponent } from '../shared/select.component';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
@@ -9,6 +10,7 @@ import { LiveStatusComponent } from '../shared/live-status.component';
 import type { AudioMode, UserSummary } from '../core/auth/user.types';
 import { AUDIO_TRACKS, type AudioPreference } from '../core/focus/audio-tracks';
 import { FocusAudioService } from '../core/focus/focus-audio.service';
+import { FocusTimerService } from '../core/focus/focus-timer.service';
 import { ConfirmationService } from '../shared/confirmation.service';
 import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
 import { ToastService } from '../shared/toast.service';
@@ -18,7 +20,7 @@ type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinut
 @Component({
   imports: [LiveStatusComponent, ReactiveFormsModule, SelectComponent],
   selector: 'app-profile',
-  styleUrls: ['./profile.css', './profile-alerts.css'],
+  styleUrls: ['./profile.css', './profile-alerts.css', './profile-delete.css'],
   templateUrl: './profile.html',
 })
 export class ProfileComponent {
@@ -29,6 +31,8 @@ export class ProfileComponent {
   private readonly confirmations = inject(ConfirmationService);
   private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly timer = inject(FocusTimerService);
   readonly alerts = inject(CompletionAlertsService);
   readonly audio = inject(FocusAudioService);
 
@@ -43,6 +47,11 @@ export class ProfileComponent {
   readonly categoryRequestError = signal('');
   readonly submitted = signal(false);
   readonly categorySubmitted = signal(false);
+  readonly deletingAccount = signal(false);
+  readonly confirmingDeletion = signal(false);
+  readonly deleteAccountOpen = signal(false);
+  readonly deleteAccountError = signal('');
+  readonly deletePassword = this.formBuilder.nonNullable.control('', [Validators.required, Validators.maxLength(72)]);
 
   readonly preferencesForm = this.formBuilder.nonNullable.group({
     focusMinutes: [25, [Validators.required, Validators.min(1), Validators.max(120)]],
@@ -268,6 +277,64 @@ export class ProfileComponent {
             ),
           );
           this.statusMessage.set('');
+        },
+      });
+  }
+
+  openAccountDeletion(): void {
+    this.deleteAccountOpen.set(true);
+    afterNextRender(() => document.getElementById('profile-delete-password')?.focus(), { injector: this.injector });
+  }
+
+  cancelAccountDeletion(): void {
+    if (this.deletingAccount() || this.confirmingDeletion()) return;
+    this.deletePassword.reset();
+    this.deleteAccountError.set('');
+    this.deleteAccountOpen.set(false);
+    afterNextRender(() => document.getElementById('profile-delete-account')?.focus(), { injector: this.injector });
+  }
+
+  async deleteAccount(): Promise<void> {
+    if (this.deletingAccount() || this.confirmingDeletion()) return;
+    this.deleteAccountError.set('');
+    if (this.deletePassword.invalid) {
+      this.deletePassword.markAsTouched();
+      document.getElementById('profile-delete-password')?.focus();
+      return;
+    }
+    this.confirmingDeletion.set(true);
+    const confirmed = await this.confirmations.confirm({
+      title: 'Permanently delete your account?',
+      message: 'Your account, preferences, categories, and all session history will be permanently deleted. This can’t be undone.',
+      confirmLabel: 'Delete my account',
+    });
+    this.confirmingDeletion.set(false);
+    if (!confirmed || this.destroyRef.destroyed) {
+      if (!this.destroyRef.destroyed) document.getElementById('profile-delete-password')?.focus();
+      return;
+    }
+    const userId = this.user()?.id;
+    if (!userId) {
+      this.deleteAccountError.set('We couldn’t find your account. Please refresh and try again.');
+      return;
+    }
+    this.deletingAccount.set(true);
+    this.authService.deleteAccount(this.deletePassword.value)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.deletingAccount.set(false)))
+      .subscribe({
+        next: () => {
+          this.deletePassword.reset();
+          this.authService.signOut();
+          this.timer.tick();
+          sessionStorage.removeItem(`velvetfocus.timer.${userId}`);
+          sessionStorage.removeItem(`velvetfocus.audio.${userId}`);
+          sessionStorage.removeItem(`velvetfocus.audio-manual.${userId}`);
+          this.toast.show('Account deleted.', 'Your account and session history have been deleted.');
+          void this.router.navigateByUrl('/auth/login');
+        },
+        error: (error: unknown) => {
+          this.deleteAccountError.set(apiErrorMessage(error, 'We couldn’t delete your account. Please try again.'));
+          document.getElementById('profile-delete-password')?.focus();
         },
       });
   }

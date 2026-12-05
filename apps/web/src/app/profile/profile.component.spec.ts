@@ -6,6 +6,7 @@ import { AuthService } from '../core/auth/auth.service';
 import type { UserSummary } from '../core/auth/user.types';
 import { ProfileComponent } from './profile.component';
 import { FocusAudioService } from '../core/focus/focus-audio.service';
+import { FocusTimerService } from '../core/focus/focus-timer.service';
 import { signal } from '@angular/core';
 
 const profile: UserSummary = {
@@ -49,6 +50,7 @@ describe('ProfileComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authService },
+        { provide: FocusTimerService, useValue: { tick: vi.fn() } },
         { provide: FocusAudioService, useValue: {
           previewing: signal(false), previewError: signal(''), stopPreview: vi.fn(), preview: vi.fn(),
         } },
