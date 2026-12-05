@@ -71,7 +71,7 @@ async function expectWcagAa(page: import('@playwright/test').Page): Promise<void
 
 test('sign-in screen meets WCAG AA and reflows at 320px', async ({ page }) => {
   await page.goto('/auth/login');
-  await expect(page.getByRole('heading', { name: 'Welcome to VelvetFocus' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome in' })).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveAttribute('autocomplete', 'username');
   await expect(page.getByRole('textbox', { name: 'Password' })).toHaveAttribute(
     'autocomplete',
@@ -82,6 +82,28 @@ test('sign-in screen meets WCAG AA and reflows at 320px', async ({ page }) => {
 
   await page.setViewportSize({ width: 320, height: 812 });
   await expectNoHorizontalOverflow(page);
+});
+
+test('sign-in errors are easy to see and remain accessible', async ({ page }) => {
+  await page.route('**/api/auth/login', (route) => route.fulfill({
+    status: 401,
+    json: { error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' } },
+  }));
+  await page.goto('/');
+  await page.getByLabel('Email address').fill('river@example.test');
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill('incorrect-password');
+  await page.getByRole('button', { name: /log\s?in/i }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toHaveText('Email or password is incorrect.');
+  await expect(alert).toHaveCSS('border-top-style', 'solid');
+  await expect(alert).toHaveCSS('font-weight', '600');
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+    await page.setViewportSize({ width: 320, height: 812 });
+    await expect(alert).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expectWcagAa(page);
+  }
 });
 
 test('account access navigation highlights the current page', async ({ page }) => {
@@ -114,7 +136,7 @@ test('account access navigation highlights the current page', async ({ page }) =
 
 test('brand, headings, and body use their intended fonts', async ({ page }) => {
   await page.goto('/auth/login');
-  await expect(page.getByRole('heading', { name: 'Welcome to VelvetFocus' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome in' })).toBeVisible();
   await page.evaluate(async () => {
     await Promise.all([
       document.fonts.load('400 16px "TAY Sundae"'),

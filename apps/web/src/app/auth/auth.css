@@ -112,7 +112,6 @@
   text-align: center;
 }
 
-.auth-request-error,
 .auth-field__error {
   color: var(--color-error);
 }
@@ -120,6 +119,15 @@
 .auth-request-error {
   width: 100%;
   margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-error);
+  border-radius: 0.6rem;
+  background: var(--color-field);
+  color: var(--color-text);
+  font-size: 0.968rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .auth-switch {

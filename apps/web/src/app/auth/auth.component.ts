@@ -220,8 +220,6 @@ export class AuthComponent {
       next: () => {
         if (this.mode() === 'signup') {
           this.toast.show('Your account is ready.', 'Opening your preferences.');
-        } else {
-          this.toast.show('You’re signed in.', 'Opening Focus.');
         }
         void this.router.navigateByUrl(this.returnUrl());
       },

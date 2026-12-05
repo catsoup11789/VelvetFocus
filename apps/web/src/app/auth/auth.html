@@ -39,7 +39,7 @@
             Choose a new password
           }
           @default {
-            Welcome to VelvetFocus
+            Welcome in
           }
         }
       </h1>
@@ -94,7 +94,7 @@
       <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" autocomplete="on" novalidate>
         @if (mode() !== 'reset-password') {
           <div class="auth-field">
-            <label for="auth-email">Email address <span class="vf-required" aria-hidden="true">Required</span></label>
+            <label for="auth-email">Email address @if (mode() === 'forgot-password') { <span class="vf-required" aria-hidden="true">Required</span> }</label>
             <input
               id="auth-email"
               name="username"
@@ -119,7 +119,7 @@
             <div class="auth-field__label-row">
               <label for="auth-password">
                 {{ mode() === 'reset-password' ? 'New password' : 'Password' }}
-                <span class="vf-required" aria-hidden="true">Required</span>
+                @if (mode() === 'reset-password') { <span class="vf-required" aria-hidden="true">Required</span> }
               </label>
               @if (mode() === 'login' && recoveryAvailability() === 'available') {
                 <a class="auth-inline-link" routerLink="/auth/forgot-password">

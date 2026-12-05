@@ -53,7 +53,7 @@ test('home-screen metadata and icons are available without offline caching', asy
   }
   await page.goto(manifest.start_url);
   await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Ffocus/);
-  await expect(page.getByRole('heading', { name: 'Welcome to VelvetFocus' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome in' })).toBeVisible();
   const registrations = await page.evaluate(async () =>
     'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
   );
