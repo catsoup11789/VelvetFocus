@@ -50,25 +50,26 @@
   }
   .timer-stage {
     display: flex;
-    flex: 1 1 15rem;
-    min-height: 15rem;
+    flex: 1 1 20rem;
+    min-height: 21.6rem;
     align-items: center;
     justify-content: center;
     padding: 0.8rem;
-    container-type: size;
+    container-type: inline-size;
   }
   .timer-circle {
-    width: min(20rem, 100cqh, 100cqw);
+    --timer-diameter: min(20rem, 100cqw);
+    width: var(--timer-diameter);
     height: auto;
     aspect-ratio: 1;
     margin: 0;
-    border-width: clamp(0.35rem, 1.8cqh, 0.55rem);
+    border-width: clamp(0.35rem, calc(var(--timer-diameter) * 0.018), 0.55rem);
   }
   .timer-circle::before {
-    inset: clamp(-1.25rem, -4cqh, -0.8rem);
-    border-width: clamp(0.45rem, 2.2cqh, 0.7rem);
+    inset: clamp(-1.25rem, calc(var(--timer-diameter) * -0.04), -0.8rem);
+    border-width: clamp(0.45rem, calc(var(--timer-diameter) * 0.022), 0.7rem);
   }
   .timer-time {
-    font-size: clamp(3.85rem, 22cqh, 5.5rem);
+    font-size: clamp(3.85rem, calc(var(--timer-diameter) * 0.22), 5.5rem);
   }
 }

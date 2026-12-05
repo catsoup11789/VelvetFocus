@@ -1,6 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import axe from 'axe-core';
 
+declare global {
+  interface Window {
+    focusTimerSizes: Array<{ width: number; height: number }>;
+  }
+}
+
 const user = {
   id: 'focus-user',
   username: 'River',
@@ -59,6 +65,108 @@ async function expectAccessibleInBothThemes(page: Page): Promise<void> {
     expect(violations).toEqual([]);
   }
 }
+
+async function observeTimerSizes(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const sizes: Array<{ width: number; height: number }> = [];
+    window.focusTimerSizes = sizes;
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.target.getBoundingClientRect();
+        sizes.push({ width, height });
+      }
+    });
+    const mutationObserver = new MutationObserver(() => {
+      const circle = document.querySelector('.timer-circle');
+      if (circle) {
+        resizeObserver.observe(circle);
+        mutationObserver.disconnect();
+      }
+    });
+    mutationObserver.observe(document, { childList: true, subtree: true });
+  });
+}
+
+for (const result of ['empty', 'two sessions', 'error'] as const) {
+  test(`timer circle remains stable while today’s sessions load: ${result}`, async ({ page }) => {
+    await observeTimerSizes(page);
+    await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
+    await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
+    let releaseSessions!: () => void;
+    const sessionsReady = new Promise<void>((resolve) => { releaseSessions = resolve; });
+    await page.route('**/api/sessions**', async (route) => {
+      await sessionsReady;
+      if (result === 'error') {
+        await route.fulfill({ status: 503, json: {} });
+        return;
+      }
+      const sessions = result === 'empty' ? [] : [
+        { id: 'one', taskName: 'Write notes', category: 'Coding', durationMinutes: 25, completedAt: '2026-03-08T12:00:00Z' },
+        { id: 'two', taskName: 'Read book', category: 'Reading', durationMinutes: 30, completedAt: '2026-03-08T11:00:00Z' },
+      ];
+      await route.fulfill({
+        json: { sessions, total: sessions.length, totalMinutes: sessions.length ? 55 : 0, page: 1, limit: 8, categories: [] },
+      });
+    });
+    await page.goto('/focus');
+    await expect(page.getByText('Loading today’s sessions…')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const ring = page.locator('.timer-circle');
+    await expect(ring).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.focusTimerSizes.length)).toBeGreaterThan(0);
+    releaseSessions();
+    const today = page.getByRole('complementary', { name: 'Today’s sessions' });
+    if (result === 'error') {
+      await expect(today.getByRole('alert')).toBeVisible();
+    } else if (result === 'empty') {
+      await expect(today.getByText('No sessions yet today.')).toBeVisible();
+    } else {
+      await expect(today.getByText('Write notes')).toBeVisible();
+    }
+    await page.evaluate(() => new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const sizes = await page.evaluate(() => window.focusTimerSizes);
+    const settled = (await ring.boundingBox())!;
+    const stage = (await page.locator('.timer-stage').boundingBox())!;
+    expect(settled.width).toBeCloseTo(page.viewportSize()!.width >= 1000 ? 320 : 208, 0);
+    expect(settled.height).toBeCloseTo(settled.width, 0);
+    expect(settled.width).toBeLessThanOrEqual(stage.width);
+    expect(settled.height).toBeLessThanOrEqual(stage.height);
+    for (const size of sizes) {
+      expect(size.width).toBeCloseTo(settled.width, 0);
+      expect(size.height).toBeCloseTo(settled.height, 0);
+    }
+  });
+}
+
+test('guest timer stays circular across responsive layouts and reload', async ({ page }) => {
+  await page.goto('/guest');
+  for (const width of [320, 768, 1000, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const ring = (await page.locator('.timer-circle').boundingBox())!;
+    expect(ring.width).toBeCloseTo(width >= 1000 ? 320 : 208, 0);
+    expect(ring.height).toBeCloseTo(ring.width, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  await page.reload();
+  await expect(page.locator('.timer-circle')).toBeVisible();
+  expect((await page.locator('.timer-circle').boundingBox())!.width).toBeCloseTo(320, 0);
+});
+
+test('timer size is stable after navigating back to focus and reloading', async ({ page }) => {
+  await mockFocus(page);
+  await page.goto('/focus');
+  const ring = page.locator('.timer-circle');
+  await expect(ring).toBeVisible();
+  const initial = (await ring.boundingBox())!.width;
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect(ring).toBeVisible();
+  expect((await ring.boundingBox())!.width).toBeCloseTo(initial, 0);
+  await page.reload();
+  await expect(ring).toBeVisible();
+  expect((await ring.boundingBox())!.width).toBeCloseTo(initial, 0);
+});
 
 test('browser title follows the active timer across navigation, pauses, and breaks', async ({ page }) => {
   await page.clock.install();
