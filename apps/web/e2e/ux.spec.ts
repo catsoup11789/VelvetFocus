@@ -666,6 +666,21 @@ test('tablet header places the tab bar below the branding', async ({ page }) => 
   }
 });
 
+test('focus date sits above the heading on mobile and tablet', async ({ page }) => {
+  await setup(page);
+  for (const width of [320, 719, 720, 768, 1024, 1399, 1400]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/focus');
+    const heading = (await page.locator('.focus-heading h1').boundingBox())!;
+    const date = (await page.locator('.focus-heading time').boundingBox())!;
+    if (width <= 1399) {
+      expect(date.y + date.height).toBeLessThanOrEqual(heading.y);
+    } else {
+      expect(date.x).toBeGreaterThanOrEqual(heading.x + heading.width);
+    }
+  }
+});
+
 test('mobile and tablet branding and primary headings are centered', async ({ page }) => {
   await setup(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
