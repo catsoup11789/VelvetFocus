@@ -12,14 +12,19 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile',
+      testIgnore: '**/*.integration.spec.ts',
       use: { ...devices['iPhone 13'], viewport: { width: 375, height: 812 } },
-    },
-    {
-      name: 'tablet',
-      use: { ...devices['iPad Mini'], viewport: { width: 768, height: 1024 } },
+      grep: /@mobile/,
     },
     {
       name: 'desktop',
+      testIgnore: '**/*.integration.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      grepInvert: /@mobile-only/,
+    },
+    {
+      name: 'integration',
+      testMatch: '**/*.integration.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
     },
   ],

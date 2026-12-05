@@ -60,8 +60,11 @@ Account deletion requires MongoDB transactions (a replica set or sharded cluster
 ```sh
 npm test                           # API and web unit tests
 npx playwright install chromium   # Install the browser used by Playwright
-npm run test:e2e                  # Browser tests
+npm run test:e2e                  # 60 browser runs covering 49 core scenarios
+npm run test:e2e:integration      # 6 optional real-API browser workflows
+npm run typecheck:e2e --workspace @velvetfocus/web
 ```
 
 - Set `TEST_MONGODB_URI` to a local MongoDB server to run API integration tests; they create and remove uniquely named test databases.
-- Set `PHASE3_TEST_API` to an isolated API backed by a dedicated disposable database to run full-stack browser tests. They do not clean up their data and never use production or shared databases.
+- Set `PHASE3_TEST_API` to an isolated API backed by a dedicated disposable database to run the full-stack browser workflows. They do not clean up their data and never use production or shared databases. The regular browser command also runs these workflows when this variable is set.
+- The default browser suite runs 43 desktop and 17 mobile cases. Tests tagged `@mobile` run in both projects; `@mobile-only` tests run only on mobile. Full-stack scenarios are grouped in `apps/web/e2e/fullstack.integration.spec.ts` and are skipped unless `PHASE3_TEST_API` is set.

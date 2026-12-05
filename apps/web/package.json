@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:e2e": "playwright test",
+    "test:e2e:integration": "playwright test --project=integration",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json"
   },
   "private": true,

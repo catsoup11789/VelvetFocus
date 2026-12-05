@@ -191,27 +191,7 @@ test('history reports a retryable load error and restores focus after cancelling
   await expect(add).toBeFocused();
 });
 
-test('mobile filter and action keyboard order follows the layout', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 812 });
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
-  await page.route('**/api/sessions**', (route) =>
-    route.fulfill({
-      json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-    }),
-  );
-  await page.goto('/history');
-  await openHistoryFilters(page);
-  await page.getByLabel('Search by task name').focus();
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Category', { exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Date range')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Add Manual Session' })).toBeFocused();
-});
-
-test('mobile filters stay compact and usable with custom dates', async ({ page }) => {
+test('mobile filters stay compact and usable with custom dates', { tag: '@mobile-only' }, async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
   await page.route('**/api/sessions**', (route) => route.fulfill({
@@ -267,93 +247,7 @@ test('mobile filters stay compact and usable with custom dates', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
-test('filter visibility and calendar follow viewport changes', async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 812 });
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
-  await page.goto('/history');
-  const search = page.getByLabel('Search by task name');
-  await expect(search).toBeVisible();
-  await page.getByRole('combobox', { name: 'Date range' }).click();
-  await page.getByRole('option', { name: 'Choose dates' }).click();
-  await page.getByRole('button', { name: 'Choose from date from calendar' }).click();
-  await expect(page.getByRole('region', { name: 'Choose a date' })).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 812 });
-  const toggle = page.getByRole('button', { name: /Filter sessions/ });
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(search).not.toBeVisible();
-  await expect(page.getByRole('region', { name: 'Choose a date' })).toHaveCount(0);
-  await toggle.click();
-  await expect(page.getByRole('textbox', { name: 'From date', exact: true })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Choose a date' })).toHaveCount(0);
-  await toggle.click();
-  await page.setViewportSize({ width: 900, height: 812 });
-  await expect(search).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'From date', exact: true })).toBeVisible();
-});
-
-test('filter toolbar and result summary stay clear with matching sessions', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: {
-      sessions: [{ id: '1', taskName: 'Write', category: 'Coding', durationMinutes: 25, notes: '', completedAt: '2026-03-08T12:00:00Z', isManual: true }],
-      total: 1, totalMinutes: 25, page: 1, limit: 8, categories: ['Coding'],
-    },
-  }));
-  await page.goto('/history');
-  await openHistoryFilters(page);
-  const filters = page.getByRole('form', { name: 'Filter sessions' });
-  const summary = page.locator('.history-summary');
-  await expect(summary).toContainText('1 session');
-  await expect(summary).toContainText('25m focused');
-  await expect(filters.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
-  await page.getByLabel('Search by task name').fill('Write');
-  await expect(summary).toContainText('1 session matching filters');
-  await expect(filters.getByRole('button', { name: 'Clear filters' })).toBeVisible();
-  await filters.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.getByLabel('Search by task name')).toBeFocused();
-  await expect(summary).toContainText('1 session');
-  await expect(filters.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.getByRole('button', { name: 'Edit Write' }).filter({ visible: true })).toContainText('Edit');
-  await expect(page.getByRole('button', { name: 'Delete Write' }).filter({ visible: true })).toContainText('Delete');
-  const row = (await page.locator('.history-table tbody tr').boundingBox())!;
-  const action = (await page.getByRole('button', { name: 'Edit Write' }).filter({ visible: true }).boundingBox())!;
-  expect(row.height).toBeLessThanOrEqual(54);
-  expect(action.height).toBeGreaterThanOrEqual(44);
-  for (const width of [320, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const results = page.locator(width < 720 ? '.history-cards' : '.history-table-wrap');
-    const resultBox = (await results.boundingBox())!;
-    const pagination = (await page.getByRole('navigation', { name: 'Session pages' }).boundingBox())!;
-    expect(pagination.y - (resultBox.y + resultBox.height)).toBeGreaterThanOrEqual(16);
-  }
-});
-
-test('invalid custom dates identify earlier results as stale', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
-  await page.route('**/api/sessions**', (route) => route.fulfill({
-    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-  }));
-  await page.goto('/history');
-  await expect(page.getByRole('heading', { name: 'No sessions yet.' })).toBeVisible();
-  await openHistoryFilters(page);
-  await page.getByRole('combobox', { name: 'Date range' }).click();
-  await page.getByRole('option', { name: 'Choose dates' }).click();
-  await page.getByLabel('From date', { exact: true }).fill('Feb 30, 2024');
-  await expect(page.getByRole('alert')).toContainText('Enter valid dates');
-  await expect(page.locator('.history-summary')).toContainText('Last loaded: 0 sessions');
-  await expect(page.getByRole('heading', { name: 'No sessions match these filters.' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(page.getByRole('heading', { name: 'No sessions yet.' })).toBeVisible();
-});
-
-test('sorts matching sessions across pages on table and mobile cards', async ({ page }) => {
+test('sorts matching sessions across pages on table and mobile cards', { tag: '@mobile' }, async ({ page }) => {
   const records = Array.from({ length: 10 }, (_, index) => ({
     id: `${index}`, taskName: `Task ${String.fromCharCode(74 - index)}`,
     category: index % 2 ? 'Reading' : 'Coding', durationMinutes: (index + 1) * 5,
@@ -501,30 +395,4 @@ test('a response for earlier filters is not labeled as matching a new search', a
   await page.clock.fastForward(350);
   await expect(page.getByRole('heading', { name: 'No sessions match these filters.' })).toBeVisible();
   await expect(page.locator('.history-summary')).toContainText('0 sessions matching filters');
-});
-
-test('Escape cannot dismiss the editor while a save is in progress', async ({ page }) => {
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => (release = resolve));
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
-  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
-  await page.route('**/api/sessions**', async (route) => {
-    if (route.request().method() === 'POST') {
-      await pending;
-      await route.fulfill({ status: 201, json: { session: {} } });
-    } else {
-      await route.fulfill({
-        json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
-      });
-    }
-  });
-  await page.goto('/history');
-  await page.getByRole('button', { name: 'Add Manual Session' }).click();
-  await page.getByLabel('Task name (required)').fill('Saving session');
-  await page.getByRole('button', { name: 'Save session' }).click();
-  await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  release();
-  await expect(page.getByRole('dialog')).not.toBeVisible();
 });

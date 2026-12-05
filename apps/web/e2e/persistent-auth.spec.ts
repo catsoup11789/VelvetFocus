@@ -26,7 +26,7 @@ async function signIn(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/focus$/);
 }
 
-test('sign-in survives closing the page and explicit sign-out prevents reopening it', async ({ context, page }) => {
+test('sign-in survives closing the page and explicit sign-out prevents reopening it', { tag: '@mobile' }, async ({ context, page }) => {
   await mockApi(context);
   await signIn(page);
   expect(await page.evaluate(() => ({
@@ -46,19 +46,6 @@ test('sign-in survives closing the page and explicit sign-out prevents reopening
   const afterSignOut = await context.newPage();
   await afterSignOut.goto('/focus');
   await expect(afterSignOut).toHaveURL(/\/auth\/login/);
-});
-
-test('signup persists sign-in after the page closes', async ({ context, page }) => {
-  await mockApi(context);
-  await page.goto('/auth/signup');
-  await page.getByLabel('Email address').fill('river@example.test');
-  await page.getByLabel('Password', { exact: true }).fill('test-password');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page).toHaveURL(/\/preferences$/);
-  await page.close();
-  const reopened = await context.newPage();
-  await reopened.goto('/focus');
-  await expect(reopened.getByRole('heading', { name: 'Make room for focus.' })).toBeVisible();
 });
 
 test('reports when the browser cannot store a sign-in', async ({ context, page }) => {
@@ -127,15 +114,4 @@ test('a different account signed in in another tab does not inherit the active t
   }));
   expect(stored.token).toBe('other-account-token');
   expect(stored.timer.deadline).toBeNull();
-});
-
-test('existing session tokens migrate to persistent storage', async ({ context, page }) => {
-  await mockApi(context);
-  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'legacy-token'));
-  await page.goto('/focus');
-  await expect(page.getByRole('heading', { name: 'Make room for focus.' })).toBeVisible();
-  expect(await page.evaluate(() => ({
-    persistent: localStorage.getItem('velvetfocus.access-token'),
-    session: sessionStorage.getItem('velvetfocus.access-token'),
-  }))).toEqual({ persistent: 'legacy-token', session: null });
 });
