@@ -518,7 +518,7 @@ test('floating timer starts a task in place and confirms resetting progress', as
   await expect(page.getByRole('combobox', { name: 'Category' })).toContainText('Coding');
 });
 
-test('preferences and sign out join the navigation on mobile and tablet', async ({ page }) => {
+test('preferences is in navigation and sign out is in preferences at every size', async ({ page }) => {
   await setup(page);
   for (const width of [320, 768, 1399, 1400, 1440]) {
     await page.setViewportSize({ width, height: 812 });
@@ -530,16 +530,16 @@ test('preferences and sign out join the navigation on mobile and tablet', async 
     if (width < 1400) {
       await expect(account).toBeHidden();
       await expect(nav.getByRole('link', { name: 'Preferences', exact: true })).toBeVisible();
-      await expect(nav.getByRole('button', { name: 'Sign out' })).toBeVisible();
     } else {
       await expect(account.getByRole('link', { name: 'Preferences', exact: true })).toBeVisible();
-      await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
     }
+    await expect(page.locator('.site-header').getByRole('button', { name: 'Sign out' })).toHaveCount(0);
     await expect(preferences).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await preferences.click();
     await expect(preferences).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   }
 });
 
@@ -583,11 +583,6 @@ test('navigation icons preserve labels and fit at narrow and wide sizes', async 
     }
     const preferences = header.getByRole('link', { name: 'Preferences', exact: true });
     await expect(preferences.locator('svg[aria-hidden="true"]')).toBeVisible();
-    if (width < 1400) {
-      const signOut = header.getByRole('button', { name: 'Sign out' });
-      await expect(signOut.locator('svg[aria-hidden="true"]')).toBeVisible();
-      expect(await signOut.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
 });
@@ -644,7 +639,7 @@ test('mobile and tablet navigation uses touch-friendly tabs without clipping', a
       const { x, y, width: itemWidth, height } = element.getBoundingClientRect();
       return { x, y, width: itemWidth, height };
     }));
-    expect(boxes).toHaveLength(5);
+    expect(boxes).toHaveLength(4);
     expect(boxes.every((box) => box.width >= 44 && box.height >= 44 && box.y === boxes[0]!.y)).toBe(true);
     expect(Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width))).toBeLessThan(1);
     expect((await header.boundingBox())!.height).toBeLessThan(160);
@@ -728,16 +723,22 @@ test('navigation actions remain keyboard accessible and sign out at each layout'
     const header = page.locator('.site-header');
     await header.getByRole('link', { name: 'VelvetFocus' }).focus();
     const names = width < 1400
-      ? ['Focus', 'History', 'Stats', 'Preferences', 'Sign out']
-      : ['Focus', 'Session history', 'Stats', 'Preferences', 'Sign out'];
+      ? ['Focus', 'History', 'Stats', 'Preferences']
+      : ['Focus', 'Session history', 'Stats', 'Preferences'];
     for (const name of names) {
       await page.keyboard.press('Tab');
-      const action = header.getByRole(name === 'Sign out' ? 'button' : 'link', { name, exact: true });
+      const action = header.getByRole('link', { name, exact: true });
       await expect(action).toBeFocused();
       await expect(action).toHaveCSS('outline-style', 'solid');
     }
     await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
+    const signOut = page.getByRole('button', { name: 'Sign out' });
+    await signOut.focus();
+    await expect(signOut).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/auth\/login/);
+    await expect(page.locator('app-toast .toast')).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
   }
 });
@@ -911,7 +912,8 @@ test('login opens Focus while preserving protected return destinations', async (
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('test-password');
   await page.getByRole('button', { name: /log\s?in/i }).click();
   await expect(page.getByRole('heading', { name: 'Make room for focus.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveText('Sign out');
+  await expect(page.locator('app-toast .toast')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.goto('/history');
   await page.getByLabel('Email address').fill('river@example.test');
