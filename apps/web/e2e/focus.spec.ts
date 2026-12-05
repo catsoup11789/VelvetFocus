@@ -102,6 +102,7 @@ test('browser title follows the active timer across navigation, pauses, and brea
   await expect(page).toHaveTitle('Paused · 02:50 · Long break | VelvetFocus');
   await page.reload();
   await expect(page).toHaveTitle('Paused · 02:50 · Long break | VelvetFocus');
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveTitle('Sign in | VelvetFocus');
 });
@@ -522,9 +523,12 @@ test('audio follows the selected timer mode and can be muted', async ({ page }) 
   );
   await mockEmptySessions(page);
   await page.goto('/focus');
+  await expect(page.getByRole('button', { name: 'Start', exact: true }).locator('svg[aria-hidden="true"]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Play audio' }).locator('svg[aria-hidden="true"] path')).toHaveAttribute('d', 'M7 3v18l14-9z');
   await page.getByLabel('Task name').fill('Listen and focus');
   await page.getByRole('button', { name: /start/i }).click();
   await expect(page.getByRole('button', { name: 'Pause audio' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause audio' }).locator('svg[aria-hidden="true"] path')).toHaveAttribute('d', 'M6 4h4v16H6zM14 4h4v16h-4z');
   await page.getByRole('button', { name: 'During Breaks' }).click();
   await expect(page.getByRole('button', { name: 'Play audio' })).toBeVisible();
   await page.getByRole('button', { name: 'Short Break', exact: true }).click();
@@ -770,6 +774,7 @@ test('audio continues across navigation and follows the floating timer and sign 
   await expect.poll(player).toEqual({ paused: true, volume: 0.35 });
   await page.getByRole('button', { name: 'Play audio' }).click();
   await expect.poll(player).toEqual({ paused: false, volume: 0.35 });
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect.poll(player).toEqual({ paused: true, volume: 0.65 });
 });

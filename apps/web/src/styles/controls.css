@@ -68,6 +68,13 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.vf-playback-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: currentColor;
+}
 .vf-heading-icon {
   width: 1.1em;
   height: 1.1em;

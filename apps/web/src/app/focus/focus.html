@@ -134,7 +134,12 @@
                 [disabled]="!state.deadline && (!!state.pending || creatingCategory() || addingCategory())"
                 (click)="state.deadline && timer.pause()"
               >
-                {{ state.deadline ? 'Pause' : '▶  Start' }}
+                @if (state.deadline) {
+                  Pause
+                } @else {
+                  <svg class="vf-playback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18l14-9z" /></svg>
+                  Start
+                }
               </button>
               <button type="button" (click)="reset()">Reset</button>
               <button class="skip" type="button" aria-describedby="skip-help" (click)="skip()">
@@ -183,7 +188,13 @@
               [attr.aria-label]="audio.playing() ? 'Pause audio' : 'Play audio'"
               (click)="audio.toggle()"
             >
-              {{ audio.playing() ? 'Ⅱ' : '▶' }}
+              <svg class="vf-playback-icon" viewBox="0 0 24 24" aria-hidden="true">
+                @if (audio.playing()) {
+                  <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                } @else {
+                  <path d="M7 3v18l14-9z" />
+                }
+              </svg>
             </button>
           </div>
           <div class="audio-volume">
