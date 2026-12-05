@@ -37,6 +37,24 @@ async function expectNoHorizontalOverflow(page: import('@playwright/test').Page)
   expect(widths.scroll).toBeLessThanOrEqual(widths.client);
 }
 
+async function expectBrandInkAligned(page: import('@playwright/test').Page, brandSelector: string): Promise<void> {
+  const difference = await page.locator(brandSelector).evaluate(async (brand) => {
+    await document.fonts.load('400 52px "TAY Milkbar"');
+    const mark = brand.querySelector('[class$="__mark"]')!.getBoundingClientRect();
+    const text = brand.querySelector('[class$="__word"]')!;
+    const box = text.getBoundingClientRect();
+    const style = getComputedStyle(text);
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const metrics = context.measureText(text.textContent!);
+    const scale = box.height / parseFloat(style.lineHeight);
+    const inkOffset = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent
+      - metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale / 2;
+    return box.top + box.height / 2 + inkOffset - (mark.top + mark.height / 2);
+  });
+  expect(Math.abs(difference)).toBeLessThan(2);
+}
+
 async function expectWcagAa(page: import('@playwright/test').Page): Promise<void> {
   await addAxe(page);
   const violations = await page.evaluate(async () => {
@@ -64,6 +82,37 @@ test('sign-in screen meets WCAG AA and reflows at 320px', async ({ page }) => {
 
   await page.setViewportSize({ width: 320, height: 812 });
   await expectNoHorizontalOverflow(page);
+});
+
+test('brand, headings, and body use their intended fonts', async ({ page }) => {
+  await page.goto('/auth/login');
+  await expect(page.getByRole('heading', { name: 'Welcome to VelvetFocus' })).toBeVisible();
+  await page.evaluate(async () => {
+    await Promise.all([
+      document.fonts.load('400 16px "TAY Sundae"'),
+      document.fonts.load('400 16px "TAY Milkbar"'),
+    ]);
+  });
+  expect(await page.evaluate(() => document.fonts.check('400 16px "TAY Sundae"'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('400 16px "TAY Milkbar"'))).toBe(true);
+  await expect(page.locator('.auth-brand')).toHaveCSS('font-family', /TAY Milkbar/);
+  await expect(page.getByRole('link', { name: 'VelvetFocus' })).toBeVisible();
+  await expect(page.locator('.auth-brand__wordmark > *')).toHaveClass([
+    'auth-brand__word', 'auth-brand__mark', 'auth-brand__word',
+  ]);
+  await expect(page.locator('h1')).toHaveCSS('font-family', /TAY Sundae/);
+  await expectBrandInkAligned(page, '.auth-brand');
+  const brandSize = await page.locator('.auth-brand').evaluate((brand) => parseFloat(getComputedStyle(brand).fontSize));
+  await expect(page.locator('.auth-subheading')).toHaveCSS('font-family', /Work Sans/);
+  await expect(page.locator('body')).toHaveCSS('font-size', '17.6px');
+  const headingSize = await page.locator('h1').evaluate((heading) => parseFloat(getComputedStyle(heading).fontSize));
+  if (page.viewportSize()!.width > 719) expect(brandSize).toBeGreaterThan(headingSize);
+  expect(headingSize).toBeCloseTo(page.viewportSize()!.width <= 719 ? 34.2144 : 35.4816, 2);
+  await expect(page.locator('h1')).toHaveCSS('text-transform', 'lowercase');
+  await expect(page.locator('head link[href*="fonts.googleapis.com/css2"]')).toHaveAttribute(
+    'href',
+    /family=Work\+Sans/,
+  );
 });
 
 test('password recovery reflects SMTP availability and reports check failures', async ({ page }) => {
@@ -231,6 +280,9 @@ test.describe('profile and preferences', () => {
   test('matches the prototype screen structure, reflows at 320px, and meets WCAG AA', async ({
     page,
   }) => {
+    await expect(page.locator('.site-brand')).toHaveCSS('font-family', /TAY Milkbar/);
+    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-family', /TAY Milkbar/);
+    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-size', '19.2px');
     await expect(page.getByRole('heading', { name: 'Timer Durations' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Lo-Fi Audio Defaults' })).toBeVisible();
@@ -246,6 +298,76 @@ test.describe('profile and preferences', () => {
 
     await page.setViewportSize({ width: 320, height: 812 });
     await expectNoHorizontalOverflow(page);
+    const header = await page.locator('.site-header__inner').evaluate((element) => {
+      const brand = element.querySelector('.site-brand')!.getBoundingClientRect();
+      const mark = element.querySelector('.site-brand__mark')!.getBoundingClientRect();
+      const text = element.querySelector('.site-brand__word')!.getBoundingClientRect();
+      const account = element.querySelector('.site-account')!.getBoundingClientRect();
+      return { brandRight: brand.right, brandBottom: brand.bottom, accountLeft: account.left, accountTop: account.top, markCenter: mark.top + mark.height / 2, textCenter: text.top + text.height / 2 };
+    });
+    expect(header.brandRight <= header.accountLeft || header.brandBottom <= header.accountTop).toBe(true);
+    await expectBrandInkAligned(page, '.site-brand');
+    await expect(page.getByRole('link', { name: 'VelvetFocus' })).toBeVisible();
+    await expect(page.locator('.site-brand__wordmark > *')).toHaveClass([
+      'site-brand__word', 'site-brand__mark', 'site-brand__word',
+    ]);
+  });
+
+  test('brand is larger than the page heading and shrinks on scroll', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const brand = page.locator('.site-brand');
+    const text = brand.locator('.site-brand__wordmark');
+    const width = () => text.evaluate((element) => element.getBoundingClientRect().width);
+    const initialWidth = await width();
+    const initialSize = await brand.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const headingSize = await page.locator('h1').evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const headerHeight = await page.locator('.site-header').evaluate((element) => element.getBoundingClientRect().height);
+    if (page.viewportSize()!.width > 719) expect(initialSize).toBeGreaterThan(headingSize);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expect(page.locator('.site-header')).toHaveClass(/site-header--compact/);
+    await expect.poll(width).toBeLessThan(initialWidth * 0.7);
+    await expectBrandInkAligned(page, '.site-brand');
+    expect(await page.locator('.site-header').evaluate((element) => element.getBoundingClientRect().height)).toBeCloseTo(headerHeight, 1);
+    await page.evaluate(() => window.scrollTo(0, 75));
+    await expect(page.locator('.site-header')).toHaveClass(/site-header--compact/);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.locator('.site-header')).not.toHaveClass(/site-header--compact/);
+    await expect.poll(width).toBeCloseTo(initialWidth, 1);
+  });
+
+  test('brand transition keeps the header stable during scrolling', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const header = page.locator('.site-header');
+    const text = page.locator('.site-brand__wordmark');
+    const measurements = await page.evaluate(async () => {
+      const header = document.querySelector('.site-header')!;
+      const text = document.querySelector('.site-brand__wordmark')!;
+      const initialHeight = header.getBoundingClientRect().height;
+      const initialWidth = text.getBoundingClientRect().width;
+      window.scrollTo(0, 120);
+      const samples: Array<{ height: number; width: number; y: number; compact: boolean }> = [];
+      await new Promise<void>((resolve) => {
+        const start = performance.now();
+        const sample = () => {
+          samples.push({
+            height: header.getBoundingClientRect().height,
+            width: text.getBoundingClientRect().width,
+            y: window.scrollY,
+            compact: header.classList.contains('site-header--compact'),
+          });
+          if (performance.now() - start < 350) requestAnimationFrame(sample);
+          else resolve();
+        };
+        requestAnimationFrame(sample);
+      });
+      return { initialHeight, initialWidth, samples };
+    });
+    await expect(header).toHaveClass(/site-header--compact/);
+    await expect(text).toHaveCSS('transition-property', 'transform');
+    expect(measurements.samples.every((sample) => Math.abs(sample.height - measurements.initialHeight) < 1)).toBe(true);
+    expect(measurements.samples.every((sample) => sample.y === 120)).toBe(true);
+    expect(measurements.samples.at(-1)!.width).toBeLessThan(measurements.initialWidth * 0.7);
+    expect(measurements.samples.filter((sample) => sample.compact).length).toBeGreaterThan(1);
   });
 
   test('supports category entry by Enter without submitting preferences', async ({ page }) => {

@@ -29,12 +29,12 @@
 }
 .timer-float__mode {
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   text-transform: uppercase;
 }
 .timer-float__link {
   color: var(--color-accent);
-  font-size: 0.85rem;
+  font-size: 0.935rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -54,7 +54,7 @@
   min-width: 0;
 }
 .timer-float__details strong {
-  font-size: 1.8rem;
+  font-size: 1.98rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -73,7 +73,7 @@
   color: var(--color-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .timer-float button {
   flex: none;
@@ -84,7 +84,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 .timer-float .timer-float__primary {
@@ -102,7 +102,7 @@
   border: 1px solid var(--color-field-border);
   border-radius: 0.6rem;
   background: var(--color-field);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -148,7 +148,7 @@
 }
 .timer-task-dialog h2 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.38rem;
 }
 .timer-task-dialog p {
   margin: 0.75rem 0 1.25rem;
@@ -206,7 +206,7 @@
     align-items: center;
   }
   .timer-float__details strong {
-    font-size: 1.55rem;
+    font-size: 1.705rem;
   }
   .timer-float__details .timer-task,
   .timer-float__actions {

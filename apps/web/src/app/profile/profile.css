@@ -10,7 +10,7 @@
 .profile-title h1 {
   margin: 0 0 0.35rem;
   color: var(--color-text);
-  font-size: 1.5rem;
+  font-size: 2.376rem;
   line-height: 1.3;
 }
 
@@ -19,7 +19,7 @@
 .profile-save-row > p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.72rem;
+  font-size: 0.792rem;
   line-height: 1.55;
 }
 
@@ -39,7 +39,7 @@
 .profile-error h2 {
   margin: 0 0 0.4rem;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 
 .profile-error p {
@@ -56,12 +56,12 @@
 
 .profile-section-heading h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 .profile-section-heading p {
   margin: 0.35rem 0 0;
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   line-height: 1.5;
 }
 .profile-categories {
@@ -79,7 +79,7 @@
 .profile-panel h2 {
   margin: 0 0 0.25rem;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: 1.2rem;
   line-height: 1.35;
 }
 
@@ -102,13 +102,13 @@
 .profile-account__details dt {
   margin-bottom: 0.35rem;
   color: var(--color-muted);
-  font-size: 0.68rem;
+  font-size: 0.748rem;
 }
 
 .profile-account__details dd {
   margin: 0;
   color: var(--color-text);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .profile-duration-grid {
@@ -128,11 +128,11 @@
 
 .profile-field label {
   color: var(--color-text);
-  font-size: 0.68rem;
+  font-size: 0.748rem;
   font-weight: 500;
 }
 
-.profile-field app-select { font-size: 0.78rem; }
+.profile-field app-select { font-size: 0.858rem; }
 
 .profile-field input,
 .profile-field select {
@@ -140,7 +140,7 @@
   min-height: 2.5rem;
   padding: 0.55rem 0.7rem;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.858rem;
 }
 
 .profile-field input[aria-invalid='true'] {
@@ -161,14 +161,14 @@
   right: 0.65rem;
   transform: translateY(-50%);
   color: var(--color-muted);
-  font-size: 0.7rem;
+  font-size: 0.77rem;
   pointer-events: none;
 }
 
 .profile-help,
 .profile-field__error {
   margin: 0;
-  font-size: 0.65rem;
+  font-size: 0.715rem;
   line-height: 1.45;
 }
 
@@ -186,7 +186,7 @@
   border: 1px solid var(--color-error);
   border-radius: 0.5rem;
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   line-height: 1.5;
 }
 
@@ -228,7 +228,7 @@
   background-color: var(--color-accent);
   color: var(--color-accent-text);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.792rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -262,7 +262,7 @@
   border-radius: 999px;
   background-color: var(--color-surface-raised);
   color: var(--color-text);
-  font-size: 0.65rem;
+  font-size: 0.715rem;
 }
 
 .profile-category-chip--coding {
@@ -296,7 +296,7 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -304,7 +304,7 @@
 .profile-empty {
   margin: 0.9rem 0 0;
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   line-height: 1.5;
 }
 
@@ -320,7 +320,7 @@
 .profile-audio-mode legend {
   margin-bottom: 0.5rem;
   color: var(--color-text);
-  font-size: 0.68rem;
+  font-size: 0.748rem;
   font-weight: 500;
 }
 
@@ -330,7 +330,7 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--color-muted);
-  font-size: 0.68rem;
+  font-size: 0.748rem;
   cursor: pointer;
 }
 
@@ -367,7 +367,7 @@
   }
 
   .profile-title h1 {
-    font-size: 1.5rem;
+    font-size: 2.376rem;
   }
 
   .profile-panel {

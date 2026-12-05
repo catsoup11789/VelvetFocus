@@ -19,8 +19,27 @@ body {
   margin: 0;
   color: var(--color-text);
   background-color: var(--color-canvas);
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
+
+:where(h1) {
+  font-family: var(--font-family-primary-heading);
+  font-weight: 400;
+  font-size: 2.88em;
+  text-transform: lowercase;
+}
+
+:where(h2, h3, h4, h5, h6) {
+  font-family: var(--font-family-heading);
+  font-weight: 400;
+}
+
+:where(h2) { font-size: 1.6364em; }
+:where(h3) { font-size: 1.2764em; }
+:where(h4) { font-size: 1.0909em; }
+:where(h5) { font-size: 0.9055em; }
+:where(h6) { font-size: 0.7309em; }
+
 .vf-icon {
   display: inline-block;
   width: 1rem;
@@ -52,7 +71,7 @@ body:has(.timer-float) main {
   border-radius: 999px;
   background: var(--color-field);
   color: var(--color-text);
-  font-size: 0.65rem;
+  font-size: 0.715rem;
   font-weight: 700;
   line-height: 1.4;
   vertical-align: middle;
@@ -148,6 +167,7 @@ body:has(.timer-float) main {
   :root {
     --target-size-min: 44px;
   }
+
   @media (max-width: 999px) {
     html { scroll-padding-top: 9rem; }
   }
@@ -158,5 +178,9 @@ body:has(.timer-float) main {
     body:has(.timer-float):not(:has(.timer-float--expanded)):not(:has(.timer-float__notice)) main {
       padding-bottom: 9rem;
     }
+  }
+
+  @media (max-width: 1399px) {
+    html { scroll-padding-top: 13rem; }
   }
 }

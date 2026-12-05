@@ -87,12 +87,12 @@ test('stats display totals and charts, support weeks and reflow accessibly', asy
   await page.setViewportSize({ width: 320, height: 812 });
   const chartBounds = await page.locator('.bar-chart').evaluate((chart) => {
     const bounds = chart.getBoundingClientRect();
-    return [...chart.querySelectorAll('.bar-column small, .bar-chart__axis span')].every((label) => {
+    return [...chart.querySelectorAll('.bar-column small, .bar-chart__axis span')].filter((label) => {
       const box = label.getBoundingClientRect();
-      return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
-    });
+      return box.left < bounds.left - 1 || box.right > bounds.right + 1;
+    }).map((label) => ({ text: label.textContent, left: label.getBoundingClientRect().left, right: label.getBoundingClientRect().right, chartLeft: bounds.left, chartRight: bounds.right }));
   });
-  expect(chartBounds).toBe(true);
+  expect(chartBounds).toEqual([]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('.bar').first()).toHaveCSS('animation-duration', '1e-05s');
   await page.emulateMedia({ reducedMotion: 'no-preference' });

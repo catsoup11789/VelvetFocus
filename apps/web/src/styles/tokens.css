@@ -1,5 +1,24 @@
+@font-face {
+  font-family: 'TAY Sundae';
+  src: url('/fonts/TAYSundaeRegular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'TAY Milkbar';
+  src: url('/fonts/TAYMilkbarRegular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
-  --font-family-base: Helvetica, Arial, sans-serif;
+  --font-family-base: 'Work Sans', Helvetica, Arial, sans-serif;
+  --font-family-brand: 'TAY Milkbar', Helvetica, Arial, sans-serif;
+  --font-family-primary-heading: 'TAY Sundae', Helvetica, Arial, sans-serif;
+  --font-family-heading: 'TAY Milkbar', Helvetica, Arial, sans-serif;
 
   --breakpoint-phone-max: 719px;
   --breakpoint-tablet-max: 999px;

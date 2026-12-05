@@ -11,7 +11,7 @@
   border-radius: 0.5rem;
   background: var(--color-timer-inactive, transparent);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   transition: box-shadow 150ms ease;
 }
 .segmented button[aria-pressed='true'] {

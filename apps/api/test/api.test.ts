@@ -88,6 +88,20 @@ test('API configuration rejects a missing MongoDB URI', () => {
   );
 });
 
+test('hosting PORT takes precedence over API_PORT and rejects invalid ports', () => {
+  const config = {
+    MONGODB_URI: 'mongodb://127.0.0.1:27017/velvetfocus',
+    AUTH_JWT_SECRET: 'test-jwt-secret-with-at-least-32-characters',
+  };
+  assert.equal(readConfig(config).apiPort, 3000);
+  assert.equal(readConfig({ ...config, API_PORT: '3100' }).apiPort, 3100);
+  assert.equal(readConfig({ ...config, API_PORT: '3100', PORT: '4201' }).apiPort, 4201);
+  for (const port of ['', '0', '-1', '65536', '3.5', 'invalid']) {
+    assert.throws(() => readConfig({ ...config, PORT: port }), /PORT or API_PORT/);
+    assert.throws(() => readConfig({ ...config, API_PORT: port }), /PORT or API_PORT/);
+  }
+});
+
 test('production requires a non-example secret and an explicit HTTPS web origin', () => {
   const config = {
     NODE_ENV: 'production',

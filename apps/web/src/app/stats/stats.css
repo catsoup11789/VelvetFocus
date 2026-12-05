@@ -7,12 +7,12 @@
 }
 .stats-heading h1 {
   margin: 0 0 0.4rem;
-  font-size: 1.75rem;
+  font-size: 2.772rem;
 }
 .stats-heading p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.85rem;
+  font-size: 0.935rem;
 }
 .stats-period {
   display: grid;
@@ -26,13 +26,13 @@
 .stats-section-heading h2 {
   margin: 0;
   color: var(--color-text);
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 .stats-period__intro p,
 .stats-section-heading p {
   margin: 0.4rem 0 0;
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   line-height: 1.5;
 }
 .stats-filter {
@@ -49,12 +49,12 @@
   gap: 0.4rem;
 }
 .stats-filter label {
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   color: var(--color-muted);
 }
 .stats-filter .stats-week-help {
   margin: 0.2rem 0 0;
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   line-height: 1.4;
   color: var(--color-muted);
 }
@@ -85,17 +85,17 @@
 .stats-panel h2,
 .stats-panel h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 .stats-panel p {
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .stats-metric h3 {
   border-left: 0.2rem solid var(--color-category-homework);
   padding-left: 0.6rem;
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.96rem;
 }
 .stats-metric--streak h3 {
   border-color: var(--color-category-coding);
@@ -106,7 +106,7 @@
 .stats-metric strong {
   display: block;
   margin-top: 1rem;
-  font-size: 2rem;
+  font-size: 2.2rem;
   overflow-wrap: anywhere;
 }
 .stats-metric p {
@@ -133,7 +133,7 @@
   flex-direction: column;
   justify-content: space-between;
   color: var(--color-muted);
-  font-size: 0.7rem;
+  font-size: 0.77rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -169,7 +169,7 @@
   align-items: end;
   justify-content: center;
   color: var(--color-muted);
-  font-size: 0.7rem;
+  font-size: 0.77rem;
   position: relative;
 }
 .bar {
@@ -213,7 +213,7 @@
   justify-content: center;
   gap: 0.1rem;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.77rem;
   white-space: nowrap;
 }
 .chart-details {
@@ -245,11 +245,11 @@
   justify-content: center;
 }
 .donut-wrap strong {
-  font-size: 2rem;
+  font-size: 2.2rem;
 }
 .donut-wrap span {
   color: var(--color-muted);
-  font-size: 0.7rem;
+  font-size: 0.77rem;
 }
 .chart-coding {
   stroke: var(--color-category-coding);
@@ -278,7 +278,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.3rem 0;
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   overflow-wrap: anywhere;
 }
 .dot {
@@ -300,7 +300,7 @@
   border-color: var(--color-audio-border, var(--color-border));
 }
 .stats-conclusion h2 {
-  font-size: 0.85rem;
+  font-size: 1.02rem;
 }
 .stats-conclusion p {
   margin-bottom: 0;
@@ -309,7 +309,7 @@
   color: var(--color-accent);
   padding: 0.75rem 0;
   white-space: nowrap;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .stats-button {
   min-height: 2.75rem;
@@ -331,10 +331,12 @@
     padding: 1rem;
   }
   @media (max-width: 400px) {
+    .chart-panel { padding-inline: 0.5rem; }
     .bar-chart { padding-bottom: 4rem; }
     .bar-chart__plot, .bar-chart__axis { height: 11rem; }
     .bar-column small { display: grid; text-align: center; gap: 0.1rem; }
-    .bar-value { font-size: 0.65rem; }
+    .bar-column:last-child small { transform: translateX(-0.075rem); }
+    .bar-value { font-size: 0.715rem; }
   }
   .stats-filter {
     grid-template-columns: minmax(0, 1fr);

@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, HostListener, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { FocusTimerService } from '../core/focus/focus-timer.service';
@@ -8,10 +8,10 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
   imports: [RouterLink],
   styleUrl: './site-header.css',
   template: `
-    <header class="site-header">
+    <header class="site-header" [class.site-header--compact]="scrolled()">
       <div class="site-header__inner">
-        <a class="site-brand" routerLink="/preferences">
-          <span class="site-brand__mark" aria-hidden="true"></span><span>VelvetFocus</span>
+        <a class="site-brand" routerLink="/preferences" aria-label="VelvetFocus">
+          <span class="site-brand__wordmark" aria-hidden="true"><span class="site-brand__word">Velvet</span><span class="site-brand__mark"></span><span class="site-brand__word">Focus</span></span>
         </a>
         <nav class="site-nav" aria-label="Main navigation">
           <a routerLink="/focus" [attr.aria-current]="active() === 'focus' ? 'page' : null"
@@ -39,9 +39,19 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
 })
 export class SiteHeaderComponent {
   readonly active = input.required<'focus' | 'history' | 'stats' | 'preferences'>();
+  readonly scrolled = signal(window.scrollY > 80);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly timer = inject(FocusTimerService);
+
+  @HostListener('window:scroll')
+  onScroll(): void {
+    if (window.scrollY > 100) {
+      this.scrolled.set(true);
+    } else if (window.scrollY < 40) {
+      this.scrolled.set(false);
+    }
+  }
 
   signOut(): void {
     this.timer.pause();

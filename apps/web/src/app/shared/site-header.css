@@ -7,7 +7,7 @@
 }
 .site-header__inner {
   display: grid;
-  min-height: 4.5rem;
+  min-height: 5rem;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
@@ -20,11 +20,28 @@
   align-items: center;
   gap: 0.75rem;
   color: var(--color-text);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--font-family-brand);
+  font-size: 2.925rem;
+  font-weight: 400;
+  line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
+}
+.site-brand__wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transform-origin: left center;
+  transition: transform 220ms ease;
+}
+.site-brand__word {
+  transform: translateY(-0.053em);
+}
+.site-header--compact .site-brand__wordmark {
+  transform: scale(0.5923);
 }
 .site-brand__mark {
+  flex: none;
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 50%;
@@ -53,7 +70,7 @@
   padding: 0 0.85rem;
   border-radius: 0.65rem;
   color: var(--color-muted);
-  font-size: 0.72rem;
+  font-size: 0.792rem;
   text-decoration: none;
 }
 .site-nav a[aria-current='page'],
@@ -81,7 +98,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -92,10 +109,10 @@
   stroke: currentColor;
   stroke-width: 1.7;
 }
-@media (max-width: 999px) {
+@media (max-width: 1399px) {
   .site-header__inner {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'brand account' 'nav nav';
+    grid-template-areas: 'brand brand' 'account account' 'nav nav';
     gap: 0.5rem;
     padding-block: 0.5rem;
   }
@@ -123,7 +140,7 @@
   }
   .site-brand {
     gap: 0.5rem;
-    font-size: 1.05rem;
+    font-size: clamp(1.6875rem, 8.55vw, 2.925rem);
   }
   .site-brand__mark {
     width: 1.65rem;
@@ -131,6 +148,9 @@
   }
   .site-account {
     gap: 0.3rem;
+  }
+  .site-header__inner {
+    grid-template-areas: 'brand brand' 'account account' 'nav nav';
   }
   .site-preferences {
     padding-inline: 0.55rem;
@@ -155,14 +175,13 @@
   }
   .site-nav > a {
     padding-inline: 0.25rem;
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     font-weight: 600;
   }
 }
 @media (max-width: 400px) {
   .site-brand {
     gap: 0.5rem;
-    font-size: 1rem;
   }
   .site-brand__mark {
     flex-shrink: 0;

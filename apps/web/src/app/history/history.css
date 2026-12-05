@@ -11,17 +11,17 @@
 }
 .history-heading h1 {
   margin: 0 0 0.4rem;
-  font-size: 1.75rem;
+  font-size: 2.772rem;
 }
 .history-heading p,
 .history-editor > p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.85rem;
+  font-size: 0.935rem;
 }
 .history-status {
   color: var(--color-text);
-  font-size: 0.85rem;
+  font-size: 0.935rem;
 }
 .history-status:empty {
   display: none;
@@ -34,7 +34,7 @@
   background: var(--color-accent);
   color: var(--color-accent-text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.935rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -66,7 +66,7 @@
 }
 .history-filters__heading h2 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 1.08rem;
 }
 .history-clear {
   min-height: 2.75rem;
@@ -76,7 +76,7 @@
   background: var(--color-field);
   color: var(--color-text);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 .history-filters__fields,
@@ -98,10 +98,10 @@
 }
 .history-field label,
 .history-field > span {
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   color: var(--color-text);
 }
-.history-field app-select { font-size: 0.85rem; }
+.history-field app-select { font-size: 0.935rem; }
 .history-field input,
 .history-field select,
 .history-field textarea {
@@ -110,7 +110,7 @@
   min-height: 2.75rem;
   padding: 0.65rem 0.75rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.935rem;
 }
 .history-field textarea {
   min-height: 5rem;
@@ -123,11 +123,11 @@
 .history-field-error {
   margin: 0;
   color: var(--color-error);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .history-loading {
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .history-loading:empty {
   display: none;
@@ -141,13 +141,13 @@
 }
 .history-summary h2 {
   margin: 0 0 0.35rem;
-  font-size: 1.1rem;
+  font-size: 1.32rem;
   color: var(--color-text);
 }
 .history-summary p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .history-table-wrap {
   overflow-x: auto;
@@ -164,7 +164,7 @@
 .history-table td {
   padding: 0.75rem;
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.78rem;
+  font-size: 0.858rem;
   overflow-wrap: anywhere;
 }
 .history-table th {
@@ -186,7 +186,7 @@
   border-radius: 2rem;
   background: var(--color-surface-raised);
   color: var(--color-text);
-  font-size: 0.75rem;
+  font-size: 0.825rem;
   overflow-wrap: anywhere;
 }
 .history-tag--coding {
@@ -243,7 +243,7 @@
   gap: 1rem;
   margin-top: 1rem;
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 .history-pagination > div {
   display: flex;
@@ -282,7 +282,7 @@
 .history-error h2,
 .history-empty h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.2rem;
 }
 .history-error p,
 .history-empty p {
@@ -362,16 +362,16 @@
     justify-content: space-between;
     gap: 1rem;
     color: var(--color-muted);
-    font-size: 0.8rem;
+    font-size: 0.88rem;
   }
   .history-card h3 {
     margin: 0.75rem 0;
-    font-size: 1rem;
+    font-size: 1.2rem;
     overflow-wrap: anywhere;
   }
   .history-card p {
     color: var(--color-muted);
-    font-size: 0.8rem;
+    font-size: 0.88rem;
     overflow-wrap: anywhere;
   }
   .history-card .history-actions {
@@ -382,7 +382,7 @@
     align-items: center;
     justify-content: space-between;
     color: var(--color-muted);
-    font-size: 0.8rem;
+    font-size: 0.88rem;
   }
   .history-summary,
   .history-pagination {

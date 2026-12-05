@@ -11,7 +11,7 @@
 .completion-settings__note {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   line-height: 1.5;
 }
 .completion-settings__options {
@@ -49,10 +49,10 @@
   accent-color: var(--color-accent);
 }
 .completion-option__copy { display: grid; min-width: 0; gap: 0.3rem; }
-.completion-option__title { font-size: 0.85rem; font-weight: 700; }
-.completion-option__description { color: var(--color-muted); font-size: 0.75rem; line-height: 1.4; }
+.completion-option__title { font-size: 0.935rem; font-weight: 700; }
+.completion-option__description { color: var(--color-muted); font-size: 0.825rem; line-height: 1.4; }
 .completion-settings .completion-settings__error {
   margin: 0 0 0.75rem;
   color: var(--color-error);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }

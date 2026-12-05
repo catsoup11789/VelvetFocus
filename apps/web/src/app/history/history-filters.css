@@ -42,7 +42,7 @@
     border-radius: 999px;
     background: var(--color-nav-selected, var(--color-surface-raised));
     color: var(--color-accent);
-    font-size: 0.7rem;
+    font-size: 0.77rem;
   }
   .history-filters__chevron {
     width: 1rem;
