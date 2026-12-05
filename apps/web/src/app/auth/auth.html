@@ -164,6 +164,21 @@
           </div>
         }
 
+        @if (mode() === 'signup') {
+          <fieldset class="auth-uses" formGroupName="uses" aria-describedby="auth-uses-help">
+            <legend>What will you use VelvetFocus for? <span>(optional)</span></legend>
+            <p id="auth-uses-help">Choose any that fit. We’ll suggest categories you can change later.</p>
+            <div class="auth-uses__options">
+              @for (use of signupUses; track use.value) {
+                <label>
+                  <input type="checkbox" [formControlName]="use.value" />
+                  <span>{{ use.label }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+
         @if (mode() === 'reset-password') {
           <div class="auth-field">
             <label for="auth-confirm-password">Confirm new password <span class="vf-required" aria-hidden="true">Required</span></label>

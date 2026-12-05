@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import type { ApiUserResponse, AuthResponse, UserPreferences, UserSummary } from './user.types';
 import { ThemeService } from '../theme.service';
+import type { SignupUse } from './signup-uses';
 
 const TOKEN_STORAGE_KEY = 'velvetfocus.access-token';
 
@@ -24,6 +25,7 @@ export class AuthService {
     username: string;
     email: string;
     password: string;
+    uses?: SignupUse[];
   }): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>('/api/auth/register', credentials)

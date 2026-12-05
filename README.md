@@ -3,7 +3,7 @@
 ## Features
 
 - Focus and break timers with cycle progress, browser-tab countdown, and floating timer.
-- Task categories, optional looping audio, completion chime, and browser notifications.
+- Editable task categories, optional signup starter categories for work, school, and personal use, looping audio, completion chime, and browser notifications.
 - Automatic and manual session logging, searchable history sortable by date, task, category, or duration, and weekly statistics.
 - Account authentication and optional email-based password recovery.
 - Password-confirmed account deletion removes the account and its session history.

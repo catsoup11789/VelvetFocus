@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import { LiveStatusComponent } from '../shared/live-status.component';
 import { ToastService } from '../shared/toast.service';
+import { SIGNUP_USES } from '../core/auth/signup-uses';
 
 type AuthMode =
   'login' | 'signup' | 'forgot-password' | 'reset-sent' | 'reset-password' | 'reset-complete';
@@ -18,6 +19,7 @@ type AuthMode =
   templateUrl: './auth.html',
 })
 export class AuthComponent {
+  readonly signupUses = SIGNUP_USES;
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -39,6 +41,7 @@ export class AuthComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(6)]],
     confirmPassword: [''],
+    uses: this.formBuilder.nonNullable.group({ work: false, school: false, personal: false }),
   });
 
   constructor() {
@@ -58,7 +61,7 @@ export class AuthComponent {
         this.submitted.set(false);
         this.showPassword.set(false);
         this.showConfirmPassword.set(false);
-        this.form.reset({ email: '', password: '', confirmPassword: '' });
+        this.form.reset({ email: '', password: '', confirmPassword: '', uses: { work: false, school: false, personal: false } });
       }
     });
   }
@@ -204,12 +207,15 @@ export class AuthComponent {
     }
 
     this.pending.set(true);
+    const uses = this.signupUses.filter(({ value }) => this.form.controls.uses.controls[value].value)
+      .map(({ value }) => value);
     const request =
       this.mode() === 'signup'
         ? this.authService.register({
             username: usernameFromEmail(email),
             email,
             password: this.form.controls.password.value,
+            ...(uses.length ? { uses } : {}),
           })
         : this.authService.login({
             email,

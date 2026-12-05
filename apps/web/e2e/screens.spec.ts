@@ -312,6 +312,32 @@ test('signup derives the required username without adding a prototype field', as
   await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
 });
 
+test('signup lets users select multiple optional uses for their starter categories', async ({ page }) => {
+  const registeredUser = { ...profile, categories: ['Projects', 'Meetings', 'Admin', 'Home', 'Hobbies', 'Wellness'] };
+  await page.route('**/api/auth/register', (route) =>
+    route.fulfill({ status: 201, json: { token: 'browser-test-token', user: registeredUser } }),
+  );
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: registeredUser } }));
+  await page.goto('/auth/signup');
+  const choices = page.getByRole('group', { name: /what will you use velvetfocus for/i });
+  for (const name of ['Work', 'School', 'Personal']) {
+    await expect(choices.getByRole('checkbox', { name })).not.toBeChecked();
+  }
+  await choices.getByRole('checkbox', { name: 'Work' }).check();
+  await choices.getByRole('checkbox', { name: 'Personal' }).check();
+  await page.getByLabel('Email address').fill('river@example.test');
+  await page.getByRole('textbox', { name: 'Password' }).fill('a-test-password');
+  const registration = page.waitForRequest('**/api/auth/register');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  expect((await registration).postDataJSON()).toEqual({
+    email: 'river@example.test', password: 'a-test-password', username: 'river', uses: ['work', 'personal'],
+  });
+  await expect(page.getByRole('heading', { name: 'Profile & Preferences' })).toBeVisible();
+  for (const category of registeredUser.categories) {
+    await expect(page.getByRole('list', { name: 'Saved categories' })).toContainText(category);
+  }
+});
+
 test.describe('profile and preferences', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {

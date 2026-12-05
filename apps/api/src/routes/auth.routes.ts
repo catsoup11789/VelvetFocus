@@ -3,10 +3,16 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { ApiError } from '../errors.js';
-import { User } from '../models/user.model.js';
+import { DEFAULT_CATEGORIES, User } from '../models/user.model.js';
 import type { PasswordResetService } from '../password-reset.service.js';
 import { presentUser } from '../user.presenter.js';
 import { parseBody } from '../validation.js';
+
+const SIGNUP_CATEGORIES = {
+  work: ['Projects', 'Meetings', 'Admin'],
+  school: ['Homework', 'Exam Prep', 'Reading'],
+  personal: ['Home', 'Hobbies', 'Wellness'],
+} as const;
 
 const registrationSchema = z
   .object({
@@ -17,6 +23,7 @@ const registrationSchema = z
       .pipe(z.email())
       .transform((email) => email.toLowerCase()),
     password: z.string().min(6).max(72),
+    uses: z.array(z.enum(['work', 'school', 'personal'])).max(3).optional(),
   })
   .strict();
 
@@ -64,10 +71,14 @@ export function createAuthRouter(
     const body = parseBody(registrationSchema, request.body);
     const derivedUsername = usernameFromEmail(body.email);
     const passwordHash = await bcrypt.hash(body.password, 12);
+    const categories = body.uses?.length
+      ? [...new Set(body.uses.flatMap((use) => SIGNUP_CATEGORIES[use]))]
+      : DEFAULT_CATEGORIES;
     const user = await User.create({
       username: body.username ?? derivedUsername,
       email: body.email,
       passwordHash,
+      categories,
     });
 
     response.status(201).json({

@@ -172,6 +172,54 @@
   gap: 0.45rem;
 }
 
+.auth-uses {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-uses legend {
+  padding: 0;
+  color: var(--color-text);
+  font-size: 0.9075rem;
+  font-weight: 500;
+}
+
+.auth-uses legend span,
+.auth-uses p {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.auth-uses p {
+  margin: 0.35rem 0 0.5rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.auth-uses__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.auth-uses__options label {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-text);
+  font-size: 0.9075rem;
+  cursor: pointer;
+}
+
+.auth-uses__options input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-accent);
+}
+
 .auth-field label {
   color: var(--color-text);
   font-size: 0.9075rem;
