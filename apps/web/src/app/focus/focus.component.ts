@@ -18,10 +18,12 @@ import { AuthService } from '../core/auth/auth.service';
 import type { UserSummary } from '../core/auth/user.types';
 import { FocusTimerService, type TimerMode } from '../core/focus/focus-timer.service';
 import { FocusAudioService } from '../core/focus/focus-audio.service';
+import { AUDIO_TRACKS } from '../core/focus/audio-tracks';
 import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
 import { SessionService, type SessionPage } from '../core/sessions/session.service';
 import { SelectComponent } from '../shared/select.component';
 import { ConfirmationService } from '../shared/confirmation.service';
+import { ToastService } from '../shared/toast.service';
 
 const ADD_CATEGORY = '__velvetfocus_add_new_category_option__';
 
@@ -37,11 +39,13 @@ export class FocusComponent {
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmations = inject(ConfirmationService);
+  private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private selectedCategory = 'General';
   readonly timer = inject(FocusTimerService);
   readonly alerts = inject(CompletionAlertsService);
   readonly audio = inject(FocusAudioService);
+  readonly trackOptions = AUDIO_TRACKS;
   readonly user = signal<UserSummary | null>(null);
   readonly today = signal<SessionPage | null>(null);
   readonly loading = signal(true);
@@ -228,6 +232,7 @@ export class FocusComponent {
         next: ({ user }) => {
           this.user.set(user);
           this.taskForm.patchValue({ category: categoryName, newCategory: '' });
+          this.toast.show('Category added.', `${categoryName} is ready to use.`);
           afterNextRender(() => document.getElementById('focus-category')?.focus(), { injector: this.injector });
         },
         error: (error: unknown) =>

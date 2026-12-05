@@ -11,7 +11,7 @@ const user = {
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
-    selectedTrack: 'midnight-study',
+    selectedTrack: 'chapter-by-lamplight',
     audioMode: 'mute',
   },
 };
@@ -84,6 +84,143 @@ for (const path of [
   });
 }
 
+test('body text, labels, controls and navigation are 10 percent larger', async ({ page }) => {
+  await setup(page);
+  if (page.viewportSize()?.width === 375) {
+    await page.setViewportSize({ width: 320, height: 812 });
+  }
+  for (const [path, selector, size] of [
+    ['/preferences', '.profile-panel > p', 13.9392],
+    ['/preferences', '.profile-field label', 13.1648],
+    ['/preferences', '.profile-save-row .profile-button', 13.9392],
+    ['/focus', '.focus-heading p', 16.456],
+    ['/history', '.history-field label', 14.52],
+    ['/stats', '.stats-panel p', 15.488],
+  ] as const) {
+    if (!page.url().endsWith(path)) await page.goto(path);
+    const element = page.locator(selector).first();
+    await expect(element).toBeAttached();
+    expect(await element.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)))
+      .toBeCloseTo(size, 2);
+  }
+  const nav = page.locator('.site-nav > a').first();
+  const navSize = page.viewportSize()!.width <= 1399 ? 15.488 : 13.9392;
+  expect(await nav.evaluate((node) => parseFloat(getComputedStyle(node).fontSize)))
+    .toBeCloseTo(navSize, 2);
+});
+
+test('primary headings are larger across pages and reflow at narrow widths', async ({ page }) => {
+  await setup(page);
+  if (page.viewportSize()?.width === 375) {
+    await page.setViewportSize({ width: 320, height: 812 });
+  }
+  const mobile = page.viewportSize()!.width <= 719;
+  for (const [path, size] of [
+    ['/auth/login', mobile ? 37.63584 : 39.02976],
+    ['/focus', 48.7872],
+    ['/history', 48.7872],
+    ['/stats', 48.7872],
+    ['/preferences', 41.8176],
+  ] as const) {
+    await page.goto(path);
+    const heading = page.locator('h1');
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))
+      .toBeCloseTo(size, 2);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test('heading icons scale with their headings across pages', async ({ page }) => {
+  await setup(page);
+  if (page.viewportSize()?.width === 375) {
+    await page.setViewportSize({ width: 320, height: 812 });
+  }
+  for (const [path, count] of [['/preferences', 5], ['/history', 1], ['/stats', 4]] as const) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    const icons = page.locator('h2 .vf-heading-icon, h3 .vf-heading-icon');
+    await expect(icons).toHaveCount(count);
+    await page.evaluate(() => document.fonts.ready);
+    const dimensions = await icons.evaluateAll((elements) =>
+      elements.map((icon) => ({
+        width: parseFloat(getComputedStyle(icon).width),
+        height: parseFloat(getComputedStyle(icon).height),
+        fontSize: parseFloat(getComputedStyle(icon.parentElement!).fontSize),
+      })),
+    );
+    for (const { width, height, fontSize } of dimensions) {
+      expect(width).toBeCloseTo(fontSize * 1.1, 1);
+      expect(height).toBeCloseTo(fontSize * 1.1, 1);
+    }
+    if (path === '/history') {
+      await expect(page.locator('.vf-icon:not(.vf-heading-icon)').first()).toHaveCSS('width', '16px');
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test('subheadings are larger across pages', async ({ page }) => {
+  await setup(page);
+  if (page.viewportSize()?.width === 375) {
+    await page.setViewportSize({ width: 320, height: 812 });
+  }
+  for (const [path, selector, size] of [
+    ['/preferences', '#profile-timer-title', 21.12],
+    ['/focus', '#focus-extras-title', 21.12],
+    ['/history', '.history-filters__heading h2', 19.008],
+    ['/history', '.history-summary h2', 23.232],
+    ['/stats', '#stats-period-title', 21.12],
+    ['/stats', '.stats-metric h3', 16.896],
+  ] as const) {
+    if (!page.url().endsWith(path)) await page.goto(path);
+    const heading = page.locator(selector).first();
+    await expect(heading).toBeAttached();
+    expect(await heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize)))
+      .toBeCloseTo(size, 2);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
+test('card headings use Work Sans while section headings retain Milkbar', async ({ page }) => {
+  await setup(page);
+  if (page.viewportSize()?.width === 375) {
+    await page.setViewportSize({ width: 320, height: 812 });
+  }
+  for (const [path, selector, count] of [
+    ['/preferences', '.profile-form h2, .profile-panel h2', 6],
+    ['/focus', '.focus-panel h2', 2],
+    ['/history', '.history-filters h2, .history-empty h2', 3],
+    ['/stats', '.stats-period h2, .stats-panel h2, .stats-panel h3', 7],
+  ] as const) {
+    await page.goto(path);
+    const headings = page.locator(selector);
+    await expect(headings).toHaveCount(count);
+    for (const heading of await headings.all()) {
+      await expect(heading).toHaveCSS('font-family', /Work Sans/);
+      await expect(heading).toHaveCSS('font-weight', '700');
+    }
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+  await expect(page.locator('#stats-summary-title')).toHaveCSS('font-family', /TAY Milkbar/);
+  await expect(page.locator('#stats-breakdown-title')).toHaveCSS('font-family', /TAY Milkbar/);
+  await expect(page.locator('#stats-summary-title')).toHaveCSS('font-weight', '400');
+});
+
 test('session editor supports keyboard focus containment, validation and return', async ({
   page,
 }) => {
@@ -94,6 +231,8 @@ test('session editor supports keyboard focus containment, validation and return'
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading')).toHaveCSS('font-family', /Work Sans/);
+  await expect(dialog.getByRole('heading')).toHaveCSS('font-weight', '700');
   await expect(page.getByLabel('Task name (required)')).toBeFocused();
   for (let i = 0; i < 10; i++) {
     await page.keyboard.press('Tab');

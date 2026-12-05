@@ -5,7 +5,7 @@ import { openHistoryFilters } from './history-filters';
 const user = {
   id: 'ux-user', username: 'River', email: 'river@example.test',
   categories: ['Coding'],
-  preferences: { focusMinutes: 1, shortBreakMinutes: 5, longBreakMinutes: 15, selectedTrack: 'midnight-study', audioMode: 'mute' },
+  preferences: { focusMinutes: 1, shortBreakMinutes: 5, longBreakMinutes: 15, selectedTrack: 'chapter-by-lamplight', audioMode: 'mute' },
 };
 
 async function setup(page: import('@playwright/test').Page) {
@@ -39,7 +39,7 @@ test('required labels use consistent pills without changing accessible field nam
   await expect(page.getByLabel('Task name (required)')).toHaveAttribute('required', '');
   await expect(page.getByRole('combobox', { name: 'Category (required)' })).toHaveAttribute('aria-required', 'true');
   await expect(page.locator('label[for="history-session-category"] .vf-required')).toHaveText('Required');
-  await expect(page.getByLabel('Notes (optional)')).toBeVisible();
+  await expect(page.getByLabel('Notes')).toBeVisible();
 });
 
 test('segmented controls use subtle hover fills and visible keyboard focus', async ({ page }) => {
@@ -376,7 +376,7 @@ test('calendar and dropdown overlays do not move surrounding content', async ({ 
   await page.getByLabel('Task name (required)').fill('Overlay test');
   const toggle = page.getByRole('button', { name: 'Choose date from calendar' });
   await toggle.scrollIntoViewIfNeeded();
-  const notes = page.getByLabel('Notes (optional)');
+  const notes = page.getByLabel('Notes');
   const notesBefore = (await notes.boundingBox())!;
   await toggle.click();
   await expect(calendar).toBeVisible();
@@ -515,17 +515,24 @@ test('floating timer starts a task in place and confirms resetting progress', as
   await expect(page.getByRole('combobox', { name: 'Category' })).toContainText('Coding');
 });
 
-test('preferences is grouped with sign out, separate from the main navigation', async ({ page }) => {
+test('preferences and sign out join the navigation on mobile and tablet', async ({ page }) => {
   await setup(page);
-  for (const width of [320, 768, 1280]) {
+  for (const width of [320, 768, 1399, 1400, 1440]) {
     await page.setViewportSize({ width, height: 812 });
     await page.goto('/focus');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    await expect(nav.getByRole('link')).toHaveCount(3);
     const account = page.locator('.site-account');
-    const preferences = account.getByRole('link', { name: /preferences|profile/i });
+    const preferences = page.getByRole('link', { name: 'Preferences', exact: true });
+    await expect(nav.getByRole('link')).toHaveCount(width < 1400 ? 4 : 3);
+    if (width < 1400) {
+      await expect(account).toBeHidden();
+      await expect(nav.getByRole('link', { name: 'Preferences', exact: true })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    } else {
+      await expect(account.getByRole('link', { name: 'Preferences', exact: true })).toBeVisible();
+      await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    }
     await expect(preferences).toBeVisible();
-    await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await preferences.click();
     await expect(preferences).toHaveAttribute('aria-current', 'page');
@@ -562,7 +569,7 @@ test('main navigation stays mounted and aligned while changing pages', async ({ 
 
 test('navigation icons preserve labels and fit at narrow and wide sizes', async ({ page }) => {
   await setup(page);
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 390, 659, 660, 719, 720, 768, 1024, 1399, 1400]) {
     await page.setViewportSize({ width, height: 812 });
     await page.goto('/focus');
     const header = page.locator('.site-header');
@@ -571,9 +578,41 @@ test('navigation icons preserve labels and fit at narrow and wide sizes', async 
       await expect(link.locator('svg[aria-hidden="true"]')).toBeVisible();
       expect(await link.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     }
-    const preferences = header.getByRole('link', { name: /preferences|profile/i });
+    const preferences = header.getByRole('link', { name: 'Preferences', exact: true });
     await expect(preferences.locator('svg[aria-hidden="true"]')).toBeVisible();
+    if (width < 1400) {
+      const signOut = header.getByRole('button', { name: 'Sign out' });
+      await expect(signOut.locator('svg[aria-hidden="true"]')).toBeVisible();
+      expect(await signOut.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+});
+
+test('mobile navigation stacks smaller labels below icons while tablet stays horizontal', async ({ page }) => {
+  await setup(page);
+  for (const width of [320, 390, 659, 660, 719, 720, 768]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/focus');
+    const tabs = page.locator('.site-nav > a, .site-nav > button');
+    for (const tab of await tabs.all()) {
+      const icon = tab.locator('svg');
+      const label = tab.locator('span:visible');
+      await expect(label).toBeVisible();
+      const iconBox = (await icon.boundingBox())!;
+      const labelBox = (await label.boundingBox())!;
+      if (width <= 719) {
+        expect(labelBox.y).toBeGreaterThanOrEqual(iconBox.y + iconBox.height);
+        const fontSize = await label.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+        expect(fontSize).toBeGreaterThanOrEqual(9);
+        expect(fontSize).toBeLessThanOrEqual(12);
+      } else {
+        expect(labelBox.x).toBeGreaterThanOrEqual(iconBox.x + iconBox.width);
+        await expect(label).toHaveCSS('font-size', '15.488px');
+      }
+      expect(await tab.evaluate((element) =>
+        element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)).toBe(true);
+    }
   }
 });
 
@@ -590,25 +629,112 @@ test('header remains visible and usable while scrolling', async ({ page }) => {
   await expect(header.getByRole('link', { name: /history/i })).toHaveAttribute('aria-current', 'page');
 });
 
-test('mobile navigation uses evenly sized touch-friendly tabs', async ({ page }) => {
+test('mobile and tablet navigation uses touch-friendly tabs without clipping', async ({ page }) => {
   await setup(page);
-  for (const width of [320, 390, 719]) {
+  for (const width of [320, 390, 659, 660, 719, 720, 768, 1024, 1399]) {
     await page.setViewportSize({ width, height: 812 });
     await page.goto('/history');
     const header = page.locator('.site-header');
     const nav = header.getByRole('navigation', { name: 'Main navigation' });
-    const tabs = nav.getByRole('link');
+    const tabs = nav.locator(':scope > a, :scope > button');
     const boxes = await tabs.evaluateAll((elements) => elements.map((element) => {
       const { x, y, width: itemWidth, height } = element.getBoundingClientRect();
       return { x, y, width: itemWidth, height };
     }));
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(5);
+    expect(boxes.every((box) => box.width >= 44 && box.height >= 44 && box.y === boxes[0]!.y)).toBe(true);
     expect(Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width))).toBeLessThan(1);
-    expect(boxes.every((box) => box.height >= 44 && box.y === boxes[0]!.y)).toBe(true);
-    expect((await header.boundingBox())!.height).toBeLessThan(130);
+    expect((await header.boundingBox())!.height).toBeLessThan(160);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await expect(nav.getByRole('link', { name: /history/i })).toHaveAttribute('aria-current', 'page');
-    await expect(header.locator('.site-account').getByRole('link', { name: 'Profile' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Preferences' })).toBeVisible();
+  }
+});
+
+test('tablet header places the tab bar below the branding', async ({ page }) => {
+  await setup(page);
+  for (const width of [720, 768, 1024, 1399]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/stats');
+    const header = page.locator('.site-header');
+    const brand = (await header.locator('.site-brand').boundingBox())!;
+    const nav = (await header.locator('.site-nav').boundingBox())!;
+    expect(nav.y).toBeGreaterThanOrEqual(brand.y + brand.height);
+    expect((await header.boundingBox())!.height).toBeLessThan(140);
+    await expect(header.getByRole('link', { name: 'Preferences' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+});
+
+test('mobile and tablet branding and primary headings are centered', async ({ page }) => {
+  await setup(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [320, 719, 720, 768, 1024, 1399]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const path of ['/auth/login', '/focus', '/history', '/stats', '/preferences']) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const brand = page.locator(path === '/auth/login' ? '.auth-brand__wordmark' : '.site-brand__wordmark');
+      const header = page.locator(path === '/auth/login' ? '.auth-header' : '.site-header');
+      const expectCentered = async () => {
+        const brandBox = (await brand.boundingBox())!;
+        const headerBox = (await header.boundingBox())!;
+        expect(brandBox.x + brandBox.width / 2).toBeCloseTo(headerBox.x + headerBox.width / 2, 0);
+      };
+      await expectCentered();
+      const heading = page.locator('h1');
+      await expect(heading).toHaveCSS('text-align', 'center');
+      const headingBox = (await heading.boundingBox())!;
+      const mainBox = (await page.locator('main').boundingBox())!;
+      expect(headingBox.x + headingBox.width / 2).toBeCloseTo(mainBox.x + mainBox.width / 2, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      if (path === '/focus') {
+        await page.evaluate(() => { document.querySelector('main')!.style.minHeight = '3000px'; window.scrollTo(0, 1000); });
+        await expect(header).toHaveClass(/site-header--compact/);
+        await expectCentered();
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 812 });
+  for (const path of ['/focus', '/history', '/stats', '/preferences']) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toHaveCSS('text-align', 'start');
+  }
+});
+
+test('navigation actions remain keyboard accessible and sign out at each layout', async ({ page }) => {
+  await setup(page);
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/focus');
+    const header = page.locator('.site-header');
+    await header.getByRole('link', { name: 'VelvetFocus' }).focus();
+    const names = width < 1400
+      ? ['Focus', 'History', 'Stats', 'Preferences', 'Sign out']
+      : ['Focus', 'Session history', 'Stats', 'Preferences', 'Sign out'];
+    for (const name of names) {
+      await page.keyboard.press('Tab');
+      const action = header.getByRole(name === 'Sign out' ? 'button' : 'link', { name, exact: true });
+      await expect(action).toBeFocused();
+      await expect(action).toHaveCSS('outline-style', 'solid');
+    }
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/auth\/login/);
+    expect(await page.evaluate(() => sessionStorage.getItem('velvetfocus.access-token'))).toBeNull();
+  }
+});
+
+test('focused page controls scroll clear of the sticky header', async ({ page }) => {
+  await setup(page);
+  for (const width of [320, 660, 768, 1440]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto('/preferences');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const field = page.getByLabel('Focus Minutes (required)');
+    await field.focus();
+    const fieldBox = (await field.boundingBox())!;
+    const headerBox = (await page.locator('.site-header').boundingBox())!;
+    expect(fieldBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height);
   }
 });
 
@@ -645,6 +771,37 @@ test('floating timer fits narrow screens and can start a break without a task di
   await timer.getByRole('button', { name: 'More timer controls' }).click();
   await expect(timer.getByRole('button', { name: 'Reset' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Start a focus session' })).not.toBeVisible();
+});
+
+test('page clearance follows floating timer height as it expands and disappears', async ({ page }) => {
+  await setup(page);
+  await page.goto('/history');
+  const timer = page.getByRole('complementary', { name: 'Current timer' });
+  const main = page.locator('main');
+  const clearance = async () => main.evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
+  const expectClearance = async () => {
+    await expect.poll(async () => Math.abs((await clearance()) - (await timer.evaluate((element) => element.offsetHeight)) - 16)).toBeLessThan(1);
+    await expect.poll(async () => {
+      const height = await timer.evaluate((element) => element.offsetHeight);
+      const scrollPadding = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
+      return Math.abs(scrollPadding - height - 16);
+    }).toBeLessThan(1);
+  };
+  await expect(timer).toBeVisible();
+  await expectClearance();
+  expect(await clearance()).toBeLessThan(256);
+  await page.setViewportSize({ width: 320, height: 812 });
+  await expectClearance();
+  const collapsed = await clearance();
+  await timer.getByRole('button', { name: 'More timer controls' }).click();
+  await expectClearance();
+  expect(await clearance()).toBeGreaterThan(collapsed);
+  await timer.getByRole('button', { name: 'More timer controls' }).click();
+  await expectClearance();
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect(timer).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--floating-timer-height'))).toBe('');
+  await expect(page.locator('main')).toHaveCSS('padding-bottom', '0px');
 });
 
 test('unsaved session warns before leaving and invalid form focuses first field', async ({ page }) => {
@@ -789,11 +946,14 @@ test('timer restores after refresh and reports when the enabled chime cannot pla
   await page.reload();
   const timer = page.getByRole('complementary', { name: 'Current timer' });
   await expect(timer).toContainText('00:50');
-  const status = timer.getByRole('status');
-  await expect(status).toHaveClass('vf-sr-only');
-  expect(await status.evaluate((element) => element.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  const status = page.locator('app-toast').getByRole('status');
   await page.clock.fastForward('00:51');
   await expect(status).toContainText('Session saved.');
+  if (page.viewportSize()!.width <= 719) {
+    const toastBox = await page.locator('app-toast .toast').boundingBox();
+    const timerBox = await timer.boundingBox();
+    expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(timerBox!.y);
+  }
   expect(await page.evaluate(() => (window as Window & { chimeCount?: number }).chimeCount ?? 0)).toBe(0);
   await expect(timer.getByRole('alert')).toContainText('chime could not play');
 });
@@ -832,7 +992,7 @@ for (const fail of [false, true]) {
     await page.getByLabel('Task name').fill('Chime test');
     await page.getByRole('button', { name: /start/i }).click();
     await page.clock.fastForward('01:01');
-    await expect(page.getByRole('status')).toContainText('Session saved.');
+    await expect(page.locator('app-toast').getByRole('status')).toContainText('Session saved.');
     expect(await page.evaluate(() => (window as Window & { chimeCount?: number }).chimeCount ?? 0)).toBe(fail ? 0 : 1);
     if (fail) await expect(page.getByRole('alert')).toContainText('chime could not play');
   });

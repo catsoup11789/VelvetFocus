@@ -74,7 +74,7 @@
                 <label for="focus-task">Task name
                   @if (state.mode === 'focus') { <span class="vf-required" aria-hidden="true">Required</span> }
                 </label>
-                <div class="task-input">
+                <div class="task-input" [class.task-input--clearable]="!state.deadline && (!!taskForm.controls.task.value || !!state.task)">
                   <input
                     id="focus-task"
                     formControlName="task"
@@ -87,8 +87,9 @@
                       taskForm.controls.task.invalid && submitted() ? 'focus-task-error' : null
                     "
                   />
-                  <button type="button" class="task-clear" [disabled]="!!state.deadline || (!taskForm.controls.task.value && !state.task)"
-                    (click)="clearTask()">Clear task</button>
+                  @if (!state.deadline && (taskForm.controls.task.value || state.task)) {
+                    <button type="button" class="task-clear" (click)="clearTask()">Clear task</button>
+                  }
                 </div>
                 @if (taskForm.controls.task.invalid && submitted()) {
                   <p id="focus-task-error" class="field-error">Enter a task name.</p>
@@ -140,7 +141,10 @@
                 Skip to {{ state.mode === 'focus' ? 'break' : 'focus' }} →
               </button>
             </div>
-            <p role="status" class="timer-status">{{ timer.message() }}</p>
+            @if (timer.message() === 'Focus complete. Saving your session…' ||
+                 timer.message() === 'Saved timer progress could not be restored. A new timer is ready.') {
+              <p role="status" class="timer-status">{{ timer.message() }}</p>
+            }
             <p id="skip-help" class="vf-sr-only">
               @if (state.mode === 'focus') {
                 Skip to the {{ state.completedFocuses % 4 === 3 ? 'long' : 'short' }} break without saving this focus session.
@@ -170,8 +174,8 @@
           <label for="focus-track">LO-FI RADIO</label>
           <div class="audio-controls">
             <app-select controlId="focus-track" label="Lo-fi radio"
-              [options]="[{ value: 'midnight-study', label: 'Midnight study · Temporary instrumental' }]"
-              [ngModel]="'midnight-study'" [ngModelOptions]="{ standalone: true }" />
+              [options]="trackOptions" [ngModel]="audio.track()"
+              (ngModelChange)="audio.setTrack($event)" [ngModelOptions]="{ standalone: true }" />
             <button
               class="audio-play"
               type="button"

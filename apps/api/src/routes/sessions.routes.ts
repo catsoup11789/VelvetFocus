@@ -42,6 +42,8 @@ const querySchema = z
     to: z.iso.datetime({ offset: true }).optional(),
     page: z.coerce.number().int().min(1).max(100000).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(8),
+    sortBy: z.enum(["completedAt", "taskName", "category", "durationMinutes"]).default("completedAt"),
+    sortDirection: z.enum(["asc", "desc"]).default("desc"),
   })
   .strict()
   .refine(
@@ -63,7 +65,12 @@ export function createSessionsRouter(jwtSecret: string): Router {
     };
     if (query.q)
       filter.taskName = { $regex: escapeRegex(query.q), $options: "i" };
-    if (query.category) filter.category = query.category;
+    const textSort = query.sortBy === "taskName" || query.sortBy === "category";
+    // Regex remains case-sensitive even when the sort uses case-insensitive collation.
+    if (query.category)
+      filter.category = textSort
+        ? { $regex: `^${escapeRegex(query.category)}\\z` }
+        : query.category;
     if (query.from || query.to) {
       filter.completedAt = {
         ...(query.from ? { $gte: new Date(query.from) } : {}),
@@ -73,7 +80,8 @@ export function createSessionsRouter(jwtSecret: string): Router {
 
     const [sessions, totals, categories] = await Promise.all([
       Session.find(filter)
-        .sort({ completedAt: -1, _id: -1 })
+        .sort({ [query.sortBy]: query.sortDirection === "asc" ? 1 : -1, _id: -1 })
+        .collation(textSort ? { locale: "en", strength: 2 } : { locale: "simple" })
         .skip((query.page - 1) * query.limit)
         .limit(query.limit)
         .lean(),

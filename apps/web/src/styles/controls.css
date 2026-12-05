@@ -19,7 +19,7 @@ body {
   margin: 0;
   color: var(--color-text);
   background-color: var(--color-canvas);
-  font-size: 1.1rem;
+  font-size: 1.21rem;
 }
 
 :where(h1) {
@@ -53,14 +53,16 @@ body {
   stroke-linejoin: round;
 }
 .vf-heading-icon {
-  margin-right: 0.35rem;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
   color: var(--color-accent);
 }
 html:has(.timer-float) {
-  scroll-padding-bottom: 16rem;
+  scroll-padding-bottom: calc(var(--floating-timer-height, 15rem) + 1rem);
 }
 body:has(.timer-float) main {
-  padding-bottom: 16rem;
+  padding-bottom: calc(var(--floating-timer-height, 15rem) + 1rem);
 }
 
 .vf-required {
@@ -71,7 +73,7 @@ body:has(.timer-float) main {
   border-radius: 999px;
   background: var(--color-field);
   color: var(--color-text);
-  font-size: 0.715rem;
+  font-size: 0.7865rem;
   font-weight: 700;
   line-height: 1.4;
   vertical-align: middle;
@@ -163,24 +165,36 @@ body:has(.timer-float) main {
   }
 }
 
+@media (max-width: 1399px) {
+  html { scroll-padding-top: 9rem; }
+
+  .focus-main .focus-heading,
+  .history-main .history-heading {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .focus-main .focus-heading > div,
+  .history-main .history-heading > div {
+    width: 100%;
+  }
+  .stats-main .stats-heading,
+  .profile-main .profile-title {
+    text-align: center;
+  }
+}
+@media (max-width: 719px) {
+  .focus-main .focus-heading {
+    flex-direction: column-reverse;
+  }
+}
 @media (pointer: coarse) {
   :root {
     --target-size-min: 44px;
   }
-
-  @media (max-width: 999px) {
-    html { scroll-padding-top: 9rem; }
-  }
   @media (max-width: 719px) {
-    html:has(.timer-float):not(:has(.timer-float--expanded)):not(:has(.timer-float__notice)) {
-      scroll-padding-bottom: 9rem;
+    body:has(.timer-float) app-toast .toast-region {
+      bottom: calc(min(19rem, 50dvh) + 2rem);
     }
-    body:has(.timer-float):not(:has(.timer-float--expanded)):not(:has(.timer-float__notice)) main {
-      padding-bottom: 9rem;
-    }
-  }
-
-  @media (max-width: 1399px) {
-    html { scroll-padding-top: 13rem; }
   }
 }

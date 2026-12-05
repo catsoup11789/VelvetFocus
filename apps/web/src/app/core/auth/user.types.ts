@@ -1,11 +1,12 @@
+import type { AudioPreference } from '../focus/audio-tracks';
+
 export type AudioMode = 'focus' | 'break' | 'mute';
-export type AudioTrack = 'midnight-study';
 
 export interface UserPreferences {
   focusMinutes: number;
   shortBreakMinutes: number;
   longBreakMinutes: number;
-  selectedTrack: AudioTrack;
+  selectedTrack: AudioPreference;
   audioMode: AudioMode;
 }
 

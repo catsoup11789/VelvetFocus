@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const user = {
   id: 'release-user', username: 'River', email: 'river@example.test',
   categories: ['Coding', 'Reading'],
-  preferences: { focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, selectedTrack: 'midnight-study', audioMode: 'mute' },
+  preferences: { focusMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, selectedTrack: 'chapter-by-lamplight', audioMode: 'mute' },
 };
 
 for (const path of ['/auth/login', '/auth/signup', '/auth/forgot-password', '/auth/reset-sent', '/auth/reset-password?token=test-token', '/auth/reset-complete', '/preferences', '/focus', '/history', '/stats']) {

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
@@ -16,10 +16,10 @@ import { SelectComponent } from './select.component';
   styleUrl: './floating-timer.css',
   template: `
     @if (visible() && timer.restoreError()) {
-      <aside class="timer-float timer-float--restore" role="alert">{{ timer.restoreError() }} <a routerLink="/focus">Open Focus</a></aside>
+      <aside #timerSurface class="timer-float timer-float--restore" role="alert">{{ timer.restoreError() }} <a routerLink="/focus">Open Focus</a></aside>
     }
     @if (visible() && timer.state(); as state) {
-      <aside #floatingTimer class="timer-float" [class.timer-float--expanded]="mobileExpanded()" aria-label="Current timer">
+      <aside #floatingTimer #timerSurface class="timer-float" [class.timer-float--expanded]="mobileExpanded()" aria-label="Current timer">
         <div class="timer-float__header">
           <span class="timer-float__mode">{{ state.mode === 'focus' ? 'Time to focus' : state.mode === 'short' ? 'Short break' : 'Long break' }}</span>
           <a class="timer-float__link" routerLink="/focus" aria-label="Open focus timer">Open Focus <span aria-hidden="true">→</span></a>
@@ -47,7 +47,6 @@ import { SelectComponent } from './select.component';
           @if (state.task) { <span class="timer-task" [attr.title]="state.task">{{ state.task }}</span> }
           <button type="button" [disabled]="!!state.pending" (click)="reset()">Reset</button>
         </div>
-        <p class="vf-sr-only" role="status">{{ timer.message() }}</p>
         @if (timer.saveError()) { <div class="timer-float__notice" role="alert"><span>{{ timer.saveError() }}</span><button type="button" [disabled]="timer.saving()" (click)="timer.savePending()">Retry save</button></div> }
         @if (alerts.error()) { <div class="timer-float__notice" role="alert">{{ alerts.error() }}</div> }
         @if (audio.error()) {
@@ -91,6 +90,7 @@ export class FloatingTimerComponent {
   private readonly taskDialog = viewChild<ElementRef<HTMLDialogElement>>('taskDialog');
   private readonly taskInput = viewChild<ElementRef<HTMLInputElement>>('taskInput');
   private readonly floatingTimer = viewChild<ElementRef<HTMLElement>>('floatingTimer');
+  private readonly timerSurfaces = viewChildren<ElementRef<HTMLElement>>('timerSurface');
   readonly timer = inject(FocusTimerService);
   readonly alerts = inject(CompletionAlertsService);
   readonly audio = inject(FocusAudioService);
@@ -133,6 +133,22 @@ export class FloatingTimerComponent {
         dialog.showModal();
         input.focus();
       }
+    });
+    effect((onCleanup) => {
+      const surfaces = this.timerSurfaces().map((surface) => surface.nativeElement);
+      if (!surfaces.length) return;
+      const root = document.documentElement;
+      const updateHeight = () => {
+        const height = Math.max(...surfaces.map((surface) => surface.offsetHeight));
+        root.style.setProperty('--floating-timer-height', `${height}px`);
+      };
+      const observer = new ResizeObserver(updateHeight);
+      surfaces.forEach((surface) => observer.observe(surface));
+      updateHeight();
+      onCleanup(() => {
+        observer.disconnect();
+        root.style.removeProperty('--floating-timer-height');
+      });
     });
     if (this.auth.isAuthenticated() && !this.auth.currentUser() &&
         Object.keys(sessionStorage).some((key) => key.startsWith('velvetfocus.timer.'))) {

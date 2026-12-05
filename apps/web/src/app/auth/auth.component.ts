@@ -6,6 +6,7 @@ import type { Subscription } from 'rxjs';
 import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import { LiveStatusComponent } from '../shared/live-status.component';
+import { ToastService } from '../shared/toast.service';
 
 type AuthMode =
   'login' | 'signup' | 'forgot-password' | 'reset-sent' | 'reset-password' | 'reset-complete';
@@ -21,6 +22,7 @@ export class AuthComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private recoveryCheck?: Subscription;
 
@@ -216,11 +218,11 @@ export class AuthComponent {
 
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.statusMessage.set(
-          this.mode() === 'signup'
-            ? 'Your account is ready. Opening your preferences.'
-            : 'You’re signed in. Opening Focus.',
-        );
+        if (this.mode() === 'signup') {
+          this.toast.show('Your account is ready.', 'Opening your preferences.');
+        } else {
+          this.toast.show('You’re signed in.', 'Opening Focus.');
+        }
         void this.router.navigateByUrl(this.returnUrl());
       },
       error: (error: unknown) => {

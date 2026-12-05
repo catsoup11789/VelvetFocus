@@ -29,12 +29,12 @@
 }
 .timer-float__mode {
   color: var(--color-muted);
-  font-size: 0.825rem;
+  font-size: 0.9075rem;
   text-transform: uppercase;
 }
 .timer-float__link {
   color: var(--color-accent);
-  font-size: 0.935rem;
+  font-size: 1.0285rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -73,7 +73,7 @@
   color: var(--color-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.88rem;
+  font-size: 0.968rem;
 }
 .timer-float button {
   flex: none;
@@ -84,7 +84,7 @@
   background: transparent;
   color: var(--color-text);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.968rem;
   cursor: pointer;
 }
 .timer-float .timer-float__primary {
@@ -102,7 +102,7 @@
   border: 1px solid var(--color-field-border);
   border-radius: 0.6rem;
   background: var(--color-field);
-  font-size: 0.825rem;
+  font-size: 0.9075rem;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -148,7 +148,9 @@
 }
 .timer-task-dialog h2 {
   margin: 0;
-  font-size: 1.38rem;
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  font-size: 1.518rem;
 }
 .timer-task-dialog p {
   margin: 0.75rem 0 1.25rem;

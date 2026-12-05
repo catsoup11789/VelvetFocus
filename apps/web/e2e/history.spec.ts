@@ -11,7 +11,7 @@ const profile = {
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
-    selectedTrack: 'midnight-study',
+    selectedTrack: 'chapter-by-lamplight',
     audioMode: 'focus',
   },
 };
@@ -57,8 +57,31 @@ test('create, filter, edit and delete sessions accessibly', async ({ page }) => 
   });
   await page.goto('/history');
   await expect(page.getByRole('heading', { name: 'No sessions yet.' })).toBeVisible();
+  const checkDateTimeLayout = async () => {
+    const dialog = page.getByRole('dialog');
+    const date = dialog.getByLabel('Date', { exact: true });
+    const time = dialog.getByLabel('Time (AM/PM)');
+    const calendar = dialog.getByRole('button', { name: 'Choose date from calendar' });
+    await expect(date).toHaveAttribute('required', '');
+    await expect(time).toHaveAttribute('required', '');
+    await expect(dialog.getByLabel('Notes', { exact: true })).not.toHaveAttribute('required', '');
+    await expect(dialog.getByText('Date and time', { exact: true })).toHaveCount(0);
+    const dateBox = (await date.boundingBox())!;
+    const calendarBox = (await calendar.boundingBox())!;
+    const timeBox = (await time.boundingBox())!;
+    expect(calendarBox.width).toBeGreaterThanOrEqual(44);
+    expect(calendarBox.height).toBeGreaterThanOrEqual(44);
+    expect(calendarBox.x + calendarBox.width).toBeLessThanOrEqual(dateBox.x + dateBox.width + 1);
+    expect(calendarBox.x).toBeGreaterThan(dateBox.x);
+    if (page.viewportSize()!.width > 400) {
+      expect(timeBox.y).toBeCloseTo(dateBox.y, 0);
+    } else {
+      expect(timeBox.y).toBeGreaterThan(dateBox.y);
+    }
+  };
   await page.getByRole('button', { name: 'Add Manual Session' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await checkDateTimeLayout();
   await expect(page.getByLabel('Task name (required)')).toBeFocused();
   await page.getByLabel('Task name (required)').fill('Read a chapter');
   await page.getByLabel('Duration in minutes (required)').fill('0');
@@ -80,6 +103,8 @@ test('create, filter, edit and delete sessions accessibly', async ({ page }) => 
     page.getByText('Read a chapter', { exact: true }).filter({ visible: true }),
   ).toBeVisible();
   await page.setViewportSize({ width: 320, height: 812 });
+  await expect(page.locator('.history-card h3')).toHaveCSS('font-family', /Work Sans/);
+  await expect(page.locator('.history-card h3')).toHaveCSS('font-weight', '700');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -111,6 +136,7 @@ test('create, filter, edit and delete sessions accessibly', async ({ page }) => 
   ).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await page.getByRole('button', { name: 'Edit Read a chapter' }).filter({ visible: true }).click();
+  await checkDateTimeLayout();
   await page.getByLabel('Task name (required)').fill('Finished chapter');
   await page.getByRole('button', { name: 'Save session' }).click();
   await expect(
@@ -325,6 +351,101 @@ test('invalid custom dates identify earlier results as stale', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'No sessions match these filters.' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.getByRole('heading', { name: 'No sessions yet.' })).toBeVisible();
+});
+
+test('sorts matching sessions across pages on table and mobile cards', async ({ page }) => {
+  const records = Array.from({ length: 10 }, (_, index) => ({
+    id: `${index}`, taskName: `Task ${String.fromCharCode(74 - index)}`,
+    category: index % 2 ? 'Reading' : 'Coding', durationMinutes: (index + 1) * 5,
+    notes: '', completedAt: `2026-03-${String(index + 1).padStart(2, '0')}T12:00:00Z`, isManual: true,
+  }));
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
+  await page.route('**/api/sessions**', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const field = params.get('sortBy') ?? 'completedAt';
+    const direction = params.get('sortDirection') === 'asc' ? 1 : -1;
+    const number = Number(params.get('page') ?? 1);
+    const filtered = records.filter((record) => record.taskName.toLowerCase().includes((params.get('q') ?? '').toLowerCase()));
+    const sorted = [...filtered].sort((a, b) => {
+      if (field === 'durationMinutes') return direction * (a.durationMinutes - b.durationMinutes);
+      if (field === 'taskName' || field === 'category' || field === 'completedAt') {
+        return direction * a[field].localeCompare(b[field]);
+      }
+      throw new Error(`Unexpected sort field: ${field}`);
+    });
+    return route.fulfill({ json: {
+      sessions: sorted.slice((number - 1) * 8, number * 8), total: sorted.length,
+      totalMinutes: filtered.reduce((sum, record) => sum + record.durationMinutes, 0),
+      page: number, limit: 8, categories: ['Coding', 'Reading'],
+    } });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/history');
+  const table = page.locator('.history-table');
+  const header = table.locator('thead tr');
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(53);
+  for (const button of await table.locator('.history-sort').all()) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const date = table.getByRole('columnheader', { name: /Date/ });
+  await expect(date).toHaveAttribute('aria-sort', 'descending');
+  await expect(table.locator('tbody tr').first()).toContainText('Task A');
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Page 2', exact: true })).toHaveAttribute('aria-current', 'page');
+  const task = table.getByRole('columnheader', { name: /Task name/ });
+  await task.getByRole('button').press('Enter');
+  await expect(task).toHaveAttribute('aria-sort', 'ascending');
+  await expect(date).not.toHaveAttribute('aria-sort');
+  await expect(table.locator('tbody tr').first()).toContainText('Task A');
+  await expect(page.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+  await task.getByRole('button').press('Enter');
+  await expect(task).toHaveAttribute('aria-sort', 'descending');
+  await expect(table.locator('tbody tr').first()).toContainText('Task J');
+  await table.getByRole('button', { name: 'Duration' }).click();
+  await expect(table.getByRole('columnheader', { name: /Duration/ })).toHaveAttribute('aria-sort', 'ascending');
+  await expect(table.locator('tbody tr').first()).toContainText('Task J');
+
+  await page.setViewportSize({ width: 320, height: 812 });
+  const sort = page.getByRole('combobox', { name: 'Sort sessions' });
+  await expect(sort).toContainText('Duration: shortest first');
+  await sort.click();
+  await page.getByRole('option', { name: 'Duration: longest first' }).click();
+  await expect(page.locator('.history-card').first()).toContainText('Task A');
+  await openHistoryFilters(page);
+  await page.getByLabel('Search by task name').fill('Task B');
+  await expect(page.locator('.history-card')).toHaveCount(1);
+  await expect(page.locator('.history-card').first()).toContainText('Task B');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('keeps the previous sort labeled correctly when sorting fails', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user: profile } }));
+  let fail = true;
+  await page.route('**/api/sessions**', (route) => {
+    const sortBy = new URL(route.request().url()).searchParams.get('sortBy');
+    if (sortBy === 'taskName' && fail) {
+      fail = false;
+      return route.fulfill({ status: 500, json: { message: 'Please try again.' } });
+    }
+    return route.fulfill({ json: {
+      sessions: [{ id: '1', taskName: 'Read', category: 'Reading', durationMinutes: 25, notes: '', completedAt: '2026-03-08T12:00:00Z', isManual: true }],
+      total: 1, totalMinutes: 25, page: 1, limit: 8, categories: ['Reading'],
+    } });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/history');
+  const date = page.getByRole('columnheader', { name: /Date/ });
+  const task = page.getByRole('columnheader', { name: /Task name/ });
+  await task.getByRole('button').click();
+  await expect(page.getByRole('alert')).toContainText('Sessions didn’t load.');
+  await expect(page.locator('.history-summary')).toContainText('Last loaded:');
+  await expect(date).toHaveAttribute('aria-sort', 'descending');
+  await expect(task).not.toHaveAttribute('aria-sort');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(task).toHaveAttribute('aria-sort', 'ascending');
+  await expect(date).not.toHaveAttribute('aria-sort');
 });
 
 test('numbered pagination navigates pages and collapses long ranges', async ({ page }) => {

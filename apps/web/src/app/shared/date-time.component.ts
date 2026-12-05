@@ -56,11 +56,11 @@ function displayTime(value: string): string {
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateTimeComponent), multi: true }],
   styleUrl: './date-time.css',
   template: `
-    <div class="date-time-fields">
+    <div class="date-time-fields" [class.date-time-fields--session]="sessionEditor()">
       <div class="date-field">
-        <label [for]="dateId()">{{ dateLabel() }}</label>
+        <label [for]="dateId()">{{ dateLabel() }} @if (sessionEditor()) { <span class="vf-required" aria-hidden="true">Required</span> }</label>
         <div class="date-input">
-          <input [id]="dateId()" type="text" placeholder="Dec 4, 2026" [required]="required()"
+          <input [id]="dateId()" [attr.aria-label]="dateLabel()" type="text" placeholder="Dec 4, 2026" [required]="required()"
             [value]="dateInput()" [disabled]="disabled()" [attr.aria-invalid]="invalid() && !validDate()"
             [attr.aria-describedby]="describedBy()" (input)="changeDate($event)" (blur)="blurDate()" />
           <button type="button" class="calendar-toggle" [disabled]="disabled()"
@@ -72,8 +72,8 @@ function displayTime(value: string): string {
       </div>
       @if (!dateOnly()) {
         <div class="time-field">
-          <label for="history-time">Time (AM/PM)</label>
-          <input id="history-time" type="text" placeholder="1:25 PM" required [value]="timeInput()" [disabled]="disabled()"
+          <label for="history-time">Time (AM/PM) @if (sessionEditor()) { <span class="vf-required" aria-hidden="true">Required</span> }</label>
+          <input id="history-time" aria-label="Time (AM/PM)" type="text" placeholder="1:25 PM" required [value]="timeInput()" [disabled]="disabled()"
             [attr.aria-invalid]="invalid() && !validTime()" [attr.aria-describedby]="describedBy()"
             (input)="changeTime($event)" (blur)="blurTime()" />
         </div>
@@ -108,6 +108,7 @@ export class DateTimeComponent implements ControlValueAccessor {
   readonly invalid = input<boolean | null>(null);
   readonly describedBy = input<string | null>(null);
   readonly dateOnly = input(false);
+  readonly sessionEditor = input(false);
   readonly dateId = input('history-date');
   readonly dateLabel = input('Date');
   readonly calendarLabel = input('Choose date from calendar');

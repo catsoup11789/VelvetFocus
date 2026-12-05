@@ -5,7 +5,7 @@ import {
   getAuthenticatedUserId,
 } from '../auth.middleware.js';
 import { ApiError } from '../errors.js';
-import { User } from '../models/user.model.js';
+import { AUDIO_PREFERENCES, User } from '../models/user.model.js';
 import { presentUser } from '../user.presenter.js';
 import { parseBody } from '../validation.js';
 
@@ -14,7 +14,7 @@ const preferencesSchema = z
     focusMinutes: z.number().int().min(1).max(120).optional(),
     shortBreakMinutes: z.number().int().min(1).max(30).optional(),
     longBreakMinutes: z.number().int().min(1).max(60).optional(),
-    selectedTrack: z.enum(['midnight-study']).optional(),
+    selectedTrack: z.enum(AUDIO_PREFERENCES).optional(),
     audioMode: z.enum(['focus', 'break', 'mute']).optional(),
   })
   .strict()

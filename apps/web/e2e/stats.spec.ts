@@ -33,6 +33,33 @@ test('stats display totals and charts, support weeks and reflow accessibly', asy
   await expect(page.getByText('2 days')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Your selected week' })).toContainText('Selected week:');
   await expect(page.getByRole('heading', { name: 'Focus streak', exact: true })).toBeVisible();
+  for (const [modifier, name, color] of [
+    ['hours', 'Total hours focused', '--color-category-homework'],
+    ['streak', 'Focus streak', '--color-category-coding'],
+    ['category', 'Top category', '--color-category-custom'],
+  ] as const) {
+    const heading = page.locator(`.stats-metric--${modifier}`).getByRole('heading', { name });
+    const icon = heading.locator('svg');
+    await expect(heading).toHaveCSS('font-family', /Work Sans/);
+    await expect(heading).toHaveCSS('border-left-width', '0px');
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
+    const styles = await icon.evaluate((element, variable) => {
+      const heading = element.parentElement!;
+      const probe = document.createElement('span');
+      probe.style.color = `var(${variable})`;
+      heading.appendChild(probe);
+      const expectedColor = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        color: getComputedStyle(element).color,
+        expectedColor,
+        size: element.getBoundingClientRect().width,
+        fontSize: parseFloat(getComputedStyle(heading).fontSize),
+      };
+    }, color);
+    expect(styles.color).toBe(styles.expectedColor);
+    expect(styles.size).toBeCloseTo(styles.fontSize * 1.1, 1);
+  }
   await expect(page.getByRole('region', { name: 'Explore your focus' }).getByRole('heading', { name: 'Your week in focus' })).toBeVisible();
   const sections = await page.locator('.stats-period, .stats-summary, .stats-breakdown').evaluateAll(
     (elements) => elements.map((element) => element.getBoundingClientRect().top),
@@ -186,6 +213,48 @@ test('category chart separates segments without hiding small categories or split
   await expect(circles).toHaveCount(1);
   await expect(circles.first()).toHaveAttribute('stroke-dasharray', '100 0');
   await expect(page.getByText('Coding', { exact: true }).last()).toBeVisible();
+});
+
+test('category chart draws its segments on load and respects reduced motion', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'test-token'));
+  await page.route('**/api/analytics/summary**', (route) => route.fulfill({
+    json: {
+      totalMinutes: 100, sessionCount: 2, streak: 1, streakAsOf: '2026-03-08',
+      daily: [], categories: [
+        { name: 'Coding', minutes: 75, count: 1 },
+        { name: 'Reading', minutes: 25, count: 1 },
+      ],
+    },
+  }));
+  await page.goto('/stats');
+  const circles = page.locator('.donut circle');
+  await expect(circles).toHaveCount(2);
+  const sizes = await circles.evaluateAll((elements) => elements.map((element) => {
+    const animation = element.getAnimations()[0];
+    if (!animation) throw new Error('Expected chart reveal animation');
+    animation.pause();
+    const target = Number(element.getAttribute('stroke-dasharray')!.split(' ')[0]);
+    animation.currentTime = 0;
+    const start = parseFloat(getComputedStyle(element).strokeDasharray);
+    animation.currentTime = 300;
+    const middle = parseFloat(getComputedStyle(element).strokeDasharray);
+    animation.finish();
+    const end = parseFloat(getComputedStyle(element).strokeDasharray);
+    return { start, middle, end, target };
+  }));
+  for (const { start, middle, end, target } of sizes) {
+    expect(start).toBeCloseTo(0);
+    expect(middle).toBeGreaterThan(0);
+    expect(middle).toBeLessThan(target);
+    expect(end).toBeCloseTo(target);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(circles.first()).toHaveCSS('animation-name', 'none');
+  const reduced = await circles.evaluateAll((elements) => elements.map((element) => ({
+    actual: parseFloat(getComputedStyle(element).strokeDasharray),
+    expected: Number(element.getAttribute('stroke-dasharray')!.split(' ')[0]),
+  })));
+  for (const { actual, expected } of reduced) expect(actual).toBeCloseTo(expected);
 });
 
 test('daily chart highlights today only and leaves space below labels', async ({ page }) => {

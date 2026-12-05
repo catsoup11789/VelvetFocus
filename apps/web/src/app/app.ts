@@ -8,9 +8,10 @@ import { FocusAudioService } from './core/focus/focus-audio.service';
 import { FloatingTimerComponent } from './shared/floating-timer.component';
 import { ConfirmationDialogComponent } from './shared/confirmation-dialog.component';
 import { SiteHeaderComponent } from './shared/site-header.component';
+import { ToastComponent } from './shared/toast.component';
 
 @Component({
-  imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent],
+  imports: [RouterOutlet, FloatingTimerComponent, ConfirmationDialogComponent, SiteHeaderComponent, ToastComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

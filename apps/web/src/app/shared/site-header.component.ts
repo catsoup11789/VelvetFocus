@@ -10,7 +10,7 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
   template: `
     <header class="site-header" [class.site-header--compact]="scrolled()">
       <div class="site-header__inner">
-        <a class="site-brand" routerLink="/preferences" aria-label="VelvetFocus">
+        <a class="site-brand" routerLink="/focus" aria-label="VelvetFocus">
           <span class="site-brand__wordmark" aria-hidden="true"><span class="site-brand__word">Velvet</span><span class="site-brand__mark"></span><span class="site-brand__word">Focus</span></span>
         </a>
         <nav class="site-nav" aria-label="Main navigation">
@@ -22,11 +22,17 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
             ><span class="site-nav__mobile">History</span>
           </a>
           <a routerLink="/stats" [attr.aria-current]="active() === 'stats' ? 'page' : null"><svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 17v-5M12 17V5M18 17V9" /></svg><span>Stats</span></a>
+          <a class="site-nav__account-tab" routerLink="/preferences" [attr.aria-current]="active() === 'preferences' ? 'page' : null">
+            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span>Preferences</span>
+          </a>
+          <button class="site-nav__account-tab" type="button" (click)="signOut()">
+            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg><span>Sign out</span>
+          </button>
         </nav>
         <div class="site-account">
           <a class="site-preferences" routerLink="/preferences"
             [attr.aria-current]="active() === 'preferences' ? 'page' : null">
-            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span class="site-nav__desktop">Preferences</span><span class="site-nav__mobile">Profile</span>
+            <svg class="vf-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg><span>Preferences</span>
           </a>
           <button class="site-sign-out" type="button" (click)="signOut()">
             <span>Sign out</span>

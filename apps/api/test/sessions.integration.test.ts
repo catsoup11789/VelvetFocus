@@ -155,6 +155,43 @@ test(
 );
 
 test(
+  "sorts all matching sessions before pagination and validates sort parameters",
+  { skip: !uri },
+  async () => {
+    const token = jwt.sign({ sub: new mongoose.Types.ObjectId().toString() }, secret);
+    for (const [taskName, category, durationMinutes, completedAt] of [
+      ["zebra", "Coding", 30, "2026-03-03T00:00:00.000Z"],
+      ["Apple", "Coding", 10, "2026-03-01T00:00:00.000Z"],
+      ["banana", "coding", 20, "2026-03-02T00:00:00.000Z"],
+      ["apricot", "Coding", 10, "2026-03-04T00:00:00.000Z"],
+    ] as const) {
+      assert.equal((await request("", "POST", token, {
+        ...body, taskName, category, durationMinutes, completedAt,
+      })).status, 201);
+    }
+
+    async function names(query: string): Promise<string[]> {
+      const response = await request(query, "GET", token);
+      assert.equal(response.status, 200);
+      const page = (await response.json()) as { sessions: Array<{ taskName: string }> };
+      return page.sessions.map((session) => session.taskName);
+    }
+    assert.deepEqual(await names(""), ["apricot", "zebra", "banana", "Apple"]);
+    assert.deepEqual(await names("?sortBy=taskName&sortDirection=asc&limit=2&page=1"), ["Apple", "apricot"]);
+    assert.deepEqual(await names("?sortBy=taskName&sortDirection=asc&limit=2&page=2"), ["banana", "zebra"]);
+    assert.deepEqual(await names("?sortBy=taskName&sortDirection=desc&category=Coding"), ["zebra", "apricot", "Apple"]);
+    assert.deepEqual(await names("?sortBy=durationMinutes&sortDirection=desc"), ["zebra", "banana", "apricot", "Apple"]);
+    assert.deepEqual(await names("?sortBy=durationMinutes&sortDirection=asc&limit=1&page=1"), ["apricot"]);
+    assert.deepEqual(await names("?sortBy=durationMinutes&sortDirection=asc&limit=1&page=2"), ["Apple"]);
+    assert.deepEqual(await names("?sortBy=completedAt&sortDirection=asc"), ["Apple", "banana", "zebra", "apricot"]);
+    assert.deepEqual(await names("?sortBy=category&sortDirection=desc"), ["apricot", "banana", "Apple", "zebra"]);
+    assert.deepEqual(await names("?sortBy=category&sortDirection=asc&q=banana"), ["banana"]);
+    assert.equal((await request("?sortBy=notes", "GET", token)).status, 400);
+    assert.equal((await request("?sortDirection=sideways", "GET", token)).status, 400);
+  },
+);
+
+test(
   "filters, historical categories, totals, and pagination remain user-scoped",
   { skip: !uri },
   async () => {

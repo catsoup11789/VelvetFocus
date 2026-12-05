@@ -14,7 +14,7 @@ const profile = {
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
-    selectedTrack: 'midnight-study',
+    selectedTrack: 'chapter-by-lamplight',
     audioMode: 'focus',
   },
 };
@@ -97,6 +97,7 @@ test('brand, headings, and body use their intended fonts', async ({ page }) => {
   expect(await page.evaluate(() => document.fonts.check('400 16px "TAY Milkbar"'))).toBe(true);
   await expect(page.locator('.auth-brand')).toHaveCSS('font-family', /TAY Milkbar/);
   await expect(page.getByRole('link', { name: 'VelvetFocus' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'VelvetFocus' })).toHaveAttribute('href', '/auth/login');
   await expect(page.locator('.auth-brand__wordmark > *')).toHaveClass([
     'auth-brand__word', 'auth-brand__mark', 'auth-brand__word',
   ]);
@@ -104,10 +105,10 @@ test('brand, headings, and body use their intended fonts', async ({ page }) => {
   await expectBrandInkAligned(page, '.auth-brand');
   const brandSize = await page.locator('.auth-brand').evaluate((brand) => parseFloat(getComputedStyle(brand).fontSize));
   await expect(page.locator('.auth-subheading')).toHaveCSS('font-family', /Work Sans/);
-  await expect(page.locator('body')).toHaveCSS('font-size', '17.6px');
+  await expect(page.locator('body')).toHaveCSS('font-size', '19.36px');
   const headingSize = await page.locator('h1').evaluate((heading) => parseFloat(getComputedStyle(heading).fontSize));
   if (page.viewportSize()!.width > 719) expect(brandSize).toBeGreaterThan(headingSize);
-  expect(headingSize).toBeCloseTo(page.viewportSize()!.width <= 719 ? 34.2144 : 35.4816, 2);
+  expect(headingSize).toBeCloseTo(page.viewportSize()!.width <= 719 ? 37.63584 : 39.02976, 2);
   await expect(page.locator('h1')).toHaveCSS('text-transform', 'lowercase');
   await expect(page.locator('head link[href*="fonts.googleapis.com/css2"]')).toHaveAttribute(
     'href',
@@ -281,8 +282,8 @@ test.describe('profile and preferences', () => {
     page,
   }) => {
     await expect(page.locator('.site-brand')).toHaveCSS('font-family', /TAY Milkbar/);
-    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-family', /TAY Milkbar/);
-    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-size', '19.2px');
+    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-family', /Work Sans/);
+    await expect(page.getByRole('heading', { name: 'Timer Durations' })).toHaveCSS('font-size', '21.12px');
     await expect(page.getByRole('heading', { name: 'Timer Durations' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Categories' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Lo-Fi Audio Defaults' })).toBeVisible();
@@ -302,15 +303,46 @@ test.describe('profile and preferences', () => {
       const brand = element.querySelector('.site-brand')!.getBoundingClientRect();
       const mark = element.querySelector('.site-brand__mark')!.getBoundingClientRect();
       const text = element.querySelector('.site-brand__word')!.getBoundingClientRect();
-      const account = element.querySelector('.site-account')!.getBoundingClientRect();
-      return { brandRight: brand.right, brandBottom: brand.bottom, accountLeft: account.left, accountTop: account.top, markCenter: mark.top + mark.height / 2, textCenter: text.top + text.height / 2 };
+      const nav = element.querySelector('.site-nav')!.getBoundingClientRect();
+      return { brandBottom: brand.bottom, navTop: nav.top, markCenter: mark.top + mark.height / 2, textCenter: text.top + text.height / 2 };
     });
-    expect(header.brandRight <= header.accountLeft || header.brandBottom <= header.accountTop).toBe(true);
+    expect(header.brandBottom).toBeLessThanOrEqual(header.navTop);
     await expectBrandInkAligned(page, '.site-brand');
     await expect(page.getByRole('link', { name: 'VelvetFocus' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'VelvetFocus' })).toHaveAttribute('href', '/focus');
     await expect(page.locator('.site-brand__wordmark > *')).toHaveClass([
       'site-brand__word', 'site-brand__mark', 'site-brand__word',
     ]);
+  });
+
+  test('preferences use the shared page width and a clearly grouped save action', async ({ page }) => {
+    const form = page.locator('.profile-form');
+    const save = page.getByRole('button', { name: 'Save Preferences' });
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const dimensions = await page.locator('.profile-main').evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        available: element.parentElement!.getBoundingClientRect().width,
+      }));
+      expect(dimensions.width).toBe(Math.min(dimensions.available - 32, 1280));
+      await expectNoHorizontalOverflow(page);
+    }
+    for (const name of ['Timer Durations', 'Lo-Fi Audio Defaults', 'Timer completion alerts', 'Categories', 'Account Info']) {
+      await expect(page.getByRole('heading', { name }).locator('svg[aria-hidden="true"]')).toHaveCount(1);
+    }
+    await expect(form.getByText('Save your timer and audio defaults to your account for use across devices.')).toBeVisible();
+    const copy = form.locator('.profile-save-row > p');
+    await page.evaluate(() => document.fonts.ready);
+    const copyBounds = await copy.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return [...range.getClientRects()].length;
+    });
+    expect(copyBounds).toBe(1);
+    await expect(form.getByRole('button', { name: 'Save Preferences' })).toBeVisible();
+    expect(await save.evaluate((button) => !!button.closest('form')?.contains(document.querySelector('.profile-categories')))).toBe(false);
+    await expect(page.locator('.completion-settings')).toContainText('Changes save immediately');
+    await expect(page.locator('.profile-categories')).toContainText('saved immediately');
   });
 
   test('brand is larger than the page heading and shrinks on scroll', async ({ page }) => {
@@ -421,9 +453,32 @@ test.describe('profile and preferences', () => {
     await expect(focusMinutes).toHaveAttribute('aria-invalid', 'true');
 
     await focusMinutes.fill('120');
+    await page.getByRole('combobox', { name: 'Default track' }).click();
+    await page.getByRole('option', { name: 'Moonlit Moss' }).click();
     await page.getByRole('button', { name: 'Save Preferences' }).click();
-    await expect(page.locator('app-profile').getByRole('status')).toContainText('Preferences saved.');
+    await expect(page.locator('app-toast').getByRole('status')).toContainText('Preferences saved');
+    await expect(page.locator('app-toast').getByRole('status')).toContainText('Your changes have been saved.');
+    await page.getByRole('button', { name: 'Dismiss notification' }).click();
+    await expect(page.locator('app-toast .toast')).toHaveCount(0);
     expect(updatedPreferences?.focusMinutes).toBe(120);
+    expect(updatedPreferences?.selectedTrack).toBe('moonlit-moss');
+  });
+
+  test('random is selectable as the default without attempting a preview', async ({ page }) => {
+    let updatedTrack = '';
+    await page.route('**/api/users/preferences', async (route) => {
+      const preferences = route.request().postDataJSON() as typeof profile.preferences;
+      updatedTrack = preferences.selectedTrack;
+      return route.fulfill({ json: { user: { ...profile, preferences } } });
+    });
+    const track = page.getByRole('combobox', { name: 'Default track' });
+    await track.click();
+    await page.getByRole('option', { name: 'Random track' }).click();
+    await expect(page.getByRole('button', { name: 'Preview track' })).toBeDisabled();
+    await expect(page.getByText('A track is chosen when each focus session starts. Select a track to preview it.')).toBeVisible();
+    await page.getByRole('button', { name: 'Save Preferences' }).click();
+    await expect(page.locator('app-toast').getByRole('status')).toContainText('Preferences saved');
+    expect(updatedTrack).toBe('random');
   });
 
   test('confirms category removal and moves keyboard focus to the next task', async ({ page }) => {

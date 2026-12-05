@@ -38,7 +38,7 @@
           <p>Save your timer and audio defaults together.</p>
         </div>
         <section class="profile-panel" aria-labelledby="profile-timer-title">
-          <h2 id="profile-timer-title">Timer Durations</h2>
+          <h2 id="profile-timer-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>Timer Durations</h2>
           <p>Choose the default length of your focus sessions and breaks.</p>
 
           <div class="profile-duration-grid">
@@ -135,13 +135,26 @@
         </section>
 
         <section class="profile-panel" aria-labelledby="profile-audio-title">
-          <h2 id="profile-audio-title">Lo-Fi Audio Defaults</h2>
+          <h2 id="profile-audio-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13M9 9l10-2" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>Lo-Fi Audio Defaults</h2>
           <p>Set the soundtrack and when it joins you.</p>
 
           <div class="profile-field">
             <label for="profile-track">Default track</label>
-            <app-select controlId="profile-track" label="Default track"
-              formControlName="selectedTrack" [options]="trackOptions" />
+            <div class="profile-track-controls">
+              <app-select controlId="profile-track" label="Default track"
+                formControlName="selectedTrack" [options]="trackOptions" />
+              <button type="button" class="profile-button profile-button--secondary profile-preview"
+                [disabled]="preferencesForm.controls.selectedTrack.value === 'random'"
+                (click)="audio.previewing() ? audio.stopPreview() : audio.preview(preferencesForm.controls.selectedTrack.value)">
+                {{ audio.previewing() ? 'Stop preview' : 'Preview track' }}
+              </button>
+            </div>
+            @if (preferencesForm.controls.selectedTrack.value === 'random') {
+              <p class="profile-help">A track is chosen when each focus session starts. Select a track to preview it.</p>
+            }
+            @if (audio.previewError()) {
+              <p class="profile-field__error" role="alert">{{ audio.previewError() }}</p>
+            }
           </div>
 
           <fieldset class="profile-audio-mode">
@@ -167,7 +180,7 @@
 
         <div class="profile-save-row">
           <p>
-            Your preferences are saved to your account and follow you across devices and sessions.
+            Save your timer and audio defaults to your account for use across devices.
           </p>
           <button class="profile-button" type="submit" [disabled]="savingPreferences()">
             {{ savingPreferences() ? 'Saving…' : 'Save Preferences' }}
@@ -253,7 +266,7 @@
       </section>
 
       <section class="profile-panel profile-account" aria-labelledby="profile-account-title">
-        <h2 id="profile-account-title">Account Info</h2>
+        <h2 id="profile-account-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>Account Info</h2>
         <p>Your personal corner of VelvetFocus.</p>
         <dl class="profile-account__details">
           <div>

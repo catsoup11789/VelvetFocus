@@ -3,6 +3,8 @@ import { SessionService, type SessionInput } from '../sessions/session.service';
 import type { UserSummary } from '../auth/user.types';
 import { AuthService } from '../auth/auth.service';
 import { CompletionAlertsService } from './completion-alerts.service';
+import { ToastService } from '../../shared/toast.service';
+import { Subject } from 'rxjs';
 
 export type TimerMode = 'focus' | 'short' | 'long';
 
@@ -20,6 +22,7 @@ interface TimerState {
   category: string;
   completedFocuses: number;
   pending: PendingSession | null;
+  started: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -27,9 +30,12 @@ export class FocusTimerService {
   private readonly sessions = inject(SessionService);
   private readonly auth = inject(AuthService);
   private readonly alerts = inject(CompletionAlertsService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private user: UserSummary | null = null;
   private ownerToken: string | null = null;
+  private readonly focusStarts = new Subject<void>();
+  readonly newFocusSession = this.focusStarts.asObservable();
   readonly state = signal<TimerState | null>(null);
   readonly remaining = computed(() => {
     const seconds = Math.ceil((this.state()?.remainingMs ?? 0) / 1000);
@@ -71,7 +77,10 @@ export class FocusTimerService {
     if (saved) {
       try {
         const value: unknown = JSON.parse(saved);
-        if (isTimerState(value)) restored = value;
+        if (isTimerState(value)) restored = {
+          ...value,
+          started: value.started ?? (!!value.deadline || value.remainingMs < value.durationMs),
+        };
       } catch (error: unknown) {
         if (!(error instanceof SyntaxError)) throw error;
       }
@@ -81,7 +90,7 @@ export class FocusTimerService {
       }
     }
 
-    function isTimerState(value: unknown): value is TimerState {
+    function isTimerState(value: unknown): value is Omit<TimerState, 'started'> & { started?: boolean } {
       if (!value || typeof value !== 'object') return false;
       const state = value as Record<string, unknown>;
       if (
@@ -104,7 +113,8 @@ export class FocusTimerService {
         state['category'].length > 30 ||
         typeof state['completedFocuses'] !== 'number' ||
         !Number.isSafeInteger(state['completedFocuses']) ||
-        state['completedFocuses'] < 0
+        state['completedFocuses'] < 0 ||
+        (state['started'] !== undefined && typeof state['started'] !== 'boolean')
       )
         return false;
       if (state['pending'] === null) return true;
@@ -147,6 +157,7 @@ export class FocusTimerService {
         category: user.categories[0] ?? 'General',
         completedFocuses: 0,
         pending: null,
+        started: false,
       },
     );
     this.tick();
@@ -161,26 +172,30 @@ export class FocusTimerService {
   clearTask(): void {
     if (!this.state() || this.state()?.deadline) return;
     this.update({ task: '' });
-    this.message.set('Task cleared.');
+    this.confirm('Task cleared.', 'Your task has been cleared.');
   }
 
-  select(mode: TimerMode): void {
+  select(mode: TimerMode, notify = true): void {
     if (!this.user || !this.state()) return;
     this.update({
       mode,
       deadline: null,
       remainingMs: this.duration(mode),
       durationMs: this.duration(mode),
+      started: false,
     });
-    this.message.set(`${this.label(mode)} ready.`);
+    const message = `${this.label(mode)} ready.`;
+    if (notify) this.confirm(message, 'Your selected timer is ready to start.');
+    else this.message.set(message);
   }
 
   start(): void {
     const state = this.state();
     if (!state || state.deadline || state.pending) return;
     this.alerts.prepare();
-    this.update({ deadline: Date.now() + state.remainingMs });
-    this.message.set(`${this.label(state.mode)} started.`);
+    if (state.mode === 'focus' && !state.started) this.focusStarts.next();
+    this.update({ deadline: Date.now() + state.remainingMs, started: true });
+    this.confirm(`${this.label(state.mode)} started.`, 'Your timer is running.');
   }
 
   pause(): void {
@@ -188,7 +203,7 @@ export class FocusTimerService {
     const state = this.state();
     if (!state?.deadline) return;
     this.update({ remainingMs: Math.max(0, state.deadline - Date.now()), deadline: null });
-    this.message.set('Timer paused.');
+    this.confirm('Timer paused.', 'You can resume whenever you’re ready.');
   }
 
   reset(): void {
@@ -198,15 +213,16 @@ export class FocusTimerService {
       deadline: null,
       remainingMs: this.duration(state.mode),
       durationMs: this.duration(state.mode),
+      started: false,
     });
-    this.message.set('Timer reset.');
+    this.confirm('Timer reset.', 'Your timer is back to its starting time.');
   }
 
   skip(): void {
     const state = this.state();
     if (!state) return;
-    this.select(state.mode === 'focus' ? this.nextBreak(state.completedFocuses + 1) : 'focus');
-    this.message.set('Timer skipped. No session was saved.');
+    this.select(state.mode === 'focus' ? this.nextBreak(state.completedFocuses + 1) : 'focus', false);
+    this.confirm('Timer skipped.', 'No session was saved.');
   }
 
   tick(): void {
@@ -239,6 +255,7 @@ export class FocusTimerService {
         deadline: null,
         remainingMs: this.duration(mode),
         durationMs: this.duration(mode),
+        started: false,
         completedFocuses: count,
         pending: {
           id,
@@ -259,8 +276,9 @@ export class FocusTimerService {
         deadline: null,
         remainingMs: this.duration('focus'),
         durationMs: this.duration('focus'),
+        started: false,
       });
-      this.message.set('Break complete. Your next focus session is ready.');
+      this.confirm('Break complete.', 'Your next focus session is ready.');
     }
   }
 
@@ -282,7 +300,7 @@ export class FocusTimerService {
           )
             return;
           this.update({ pending: null });
-          this.message.set('Focus complete. Session saved.');
+          this.confirm('Focus complete.', 'Session saved.');
         },
         error: () => {
           if (
@@ -296,6 +314,11 @@ export class FocusTimerService {
         complete: () => this.saving.set(false),
       })
       .add(() => this.saving.set(false));
+  }
+
+  private confirm(message: string, description: string): void {
+    this.message.set(`${message} ${description}`);
+    this.toast.show(message, description);
   }
 
   private duration(mode: TimerMode): number {

@@ -108,6 +108,13 @@
         &nbsp; · &nbsp; {{ duration(result.totalMinutes) }} focused
       </p>
       </div>
+      @if (result.sessions.length) {
+        <div class="history-sort-mobile history-field">
+          <label for="history-sort">Sort sessions</label>
+          <app-select controlId="history-sort" label="Sort sessions" [options]="sortOptions"
+            [formControl]="sortControl" />
+        </div>
+      }
     </div>
     @if (result.total === 0 && !loading() && !loadError() && !resultsStale()) {
       <section class="history-empty">
@@ -125,10 +132,26 @@
           <thead>
             <tr>
               <th scope="col">#</th>
-              <th scope="col">Date</th>
-              <th scope="col">Task name</th>
-              <th scope="col">Category</th>
-              <th scope="col">Duration</th>
+              <th scope="col" [attr.aria-sort]="sortOrder('completedAt')">
+                <button class="history-sort" type="button" (click)="sortBy('completedAt')">Date
+                  <span aria-hidden="true">{{ sortOrder('completedAt') === 'ascending' ? '↑' : sortOrder('completedAt') === 'descending' ? '↓' : '↕' }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="sortOrder('taskName')">
+                <button class="history-sort" type="button" (click)="sortBy('taskName')">Task name
+                  <span aria-hidden="true">{{ sortOrder('taskName') === 'ascending' ? '↑' : sortOrder('taskName') === 'descending' ? '↓' : '↕' }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="sortOrder('category')">
+                <button class="history-sort" type="button" (click)="sortBy('category')">Category
+                  <span aria-hidden="true">{{ sortOrder('category') === 'ascending' ? '↑' : sortOrder('category') === 'descending' ? '↓' : '↕' }}</span>
+                </button>
+              </th>
+              <th scope="col" [attr.aria-sort]="sortOrder('durationMinutes')">
+                <button class="history-sort" type="button" (click)="sortBy('durationMinutes')">Duration
+                  <span aria-hidden="true">{{ sortOrder('durationMinutes') === 'ascending' ? '↑' : sortOrder('durationMinutes') === 'descending' ? '↓' : '↕' }}</span>
+                </button>
+              </th>
               <th scope="col">Notes</th>
               <th scope="col">Actions</th>
             </tr>
@@ -312,9 +335,9 @@
         }
       </div>
       <div class="history-field">
-        <span>Date and time <span class="vf-required">Required</span></span>
         <app-date-time
           formControlName="completedAt"
+          [sessionEditor]="true"
           [invalid]="fieldError('completedAt')"
           [describedBy]="fieldError('completedAt') ? 'history-date-error' : null"
         />
@@ -323,7 +346,7 @@
         }
       </div>
       <div class="history-field">
-        <label for="history-notes">Notes (optional)</label
+        <label for="history-notes">Notes</label
         ><textarea id="history-notes" maxlength="500" formControlName="notes"></textarea>
       </div>
       <div class="history-editor__actions">

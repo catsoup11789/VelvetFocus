@@ -6,14 +6,24 @@ export const DEFAULT_CATEGORIES = [
   'Exam Prep',
   'Reading',
 ];
-export const AUDIO_TRACKS = ['midnight-study'] as const;
+export const AUDIO_TRACKS = [
+  '2-am-debug-loop', 'chapter-by-lamplight', 'coffee-ring-notebook',
+  'graphite-in-the-quiet', 'almost-floating', 'moonlit-moss', 'soft-weightless-hours',
+  'warm-constellations', 'dust-on-the-morning-keys', 'porchlight-golden-hour',
+  'soft-gold-sky', 'window-seat-daydream', 'candlelit-at-70-bpm', 'dust-and-hardcovers',
+  'midnight-amber-room', 'stacks-of-quiet-books', 'amber-windowpane',
+  'autumn-on-the-window-glass', 'midnight-window-glow', 'rain-off-the-neon-signs',
+] as const;
+export const LEGACY_AUDIO_TRACK = 'chapter-by-lamplight';
+export const AUDIO_PREFERENCES = ['random', ...AUDIO_TRACKS] as const;
+const STORED_AUDIO_TRACKS = [...AUDIO_PREFERENCES, 'midnight-study'] as const;
 export const AUDIO_MODES = ['focus', 'break', 'mute'] as const;
 
 export interface UserPreferences {
   focusMinutes: number;
   shortBreakMinutes: number;
   longBreakMinutes: number;
-  selectedTrack: (typeof AUDIO_TRACKS)[number];
+  selectedTrack: (typeof STORED_AUDIO_TRACKS)[number];
   audioMode: (typeof AUDIO_MODES)[number];
 }
 
@@ -34,8 +44,8 @@ const preferencesSchema = new Schema<UserPreferences>(
     longBreakMinutes: { type: Number, min: 1, max: 60, default: 15 },
     selectedTrack: {
       type: String,
-      enum: AUDIO_TRACKS,
-      default: 'midnight-study',
+      enum: STORED_AUDIO_TRACKS,
+      default: 'random',
     },
     audioMode: {
       type: String,

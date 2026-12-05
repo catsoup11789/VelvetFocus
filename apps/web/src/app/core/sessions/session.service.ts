@@ -13,6 +13,12 @@ export interface SessionRecord {
 }
 
 export type SessionInput = Omit<SessionRecord, 'id' | 'isManual'>;
+export type SessionSortField = 'completedAt' | 'taskName' | 'category' | 'durationMinutes';
+export type SessionSortDirection = 'asc' | 'desc';
+export interface SessionSort {
+  field: SessionSortField;
+  direction: SessionSortDirection;
+}
 export interface SessionPage {
   sessions: SessionRecord[];
   total: number;
@@ -27,6 +33,7 @@ export interface SessionFilters {
   from: string;
   to: string;
   page: number;
+  sort?: SessionSort;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -35,6 +42,9 @@ export class SessionService {
 
   list(filters: SessionFilters): Observable<SessionPage> {
     let params = new HttpParams().set('page', filters.page).set('limit', 8);
+    if (filters.sort) {
+      params = params.set('sortBy', filters.sort.field).set('sortDirection', filters.sort.direction);
+    }
     for (const key of ['q', 'category', 'from', 'to'] as const) {
       if (filters[key]) params = params.set(key, filters[key]);
     }

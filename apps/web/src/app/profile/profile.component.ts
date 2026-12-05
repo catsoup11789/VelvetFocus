@@ -7,8 +7,11 @@ import { apiErrorMessage } from '../core/api-error-message';
 import { AuthService } from '../core/auth/auth.service';
 import { LiveStatusComponent } from '../shared/live-status.component';
 import type { AudioMode, UserSummary } from '../core/auth/user.types';
+import { AUDIO_TRACKS, type AudioPreference } from '../core/focus/audio-tracks';
+import { FocusAudioService } from '../core/focus/focus-audio.service';
 import { ConfirmationService } from '../shared/confirmation.service';
 import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
+import { ToastService } from '../shared/toast.service';
 
 type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes';
 
@@ -19,13 +22,15 @@ type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinut
   templateUrl: './profile.html',
 })
 export class ProfileComponent {
-  readonly trackOptions = [{ value: 'midnight-study', label: 'Midnight study · Lo-fi beats' }];
+  readonly trackOptions = [{ value: 'random', label: 'Random track' }, ...AUDIO_TRACKS];
   private readonly authService = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirmations = inject(ConfirmationService);
+  private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   readonly alerts = inject(CompletionAlertsService);
+  readonly audio = inject(FocusAudioService);
 
   readonly user = signal<UserSummary | null>(null);
   readonly loading = signal(false);
@@ -43,7 +48,7 @@ export class ProfileComponent {
     focusMinutes: [25, [Validators.required, Validators.min(1), Validators.max(120)]],
     shortBreakMinutes: [5, [Validators.required, Validators.min(1), Validators.max(30)]],
     longBreakMinutes: [15, [Validators.required, Validators.min(1), Validators.max(60)]],
-    selectedTrack: ['midnight-study' as const, Validators.required],
+    selectedTrack: ['random' as AudioPreference, Validators.required],
     audioMode: ['focus' as AudioMode, Validators.required],
   });
 
@@ -52,6 +57,10 @@ export class ProfileComponent {
   });
 
   constructor() {
+    this.preferencesForm.controls.selectedTrack.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.audio.stopPreview());
+    this.destroyRef.onDestroy(() => this.audio.stopPreview());
     this.loadProfile();
   }
 
@@ -140,7 +149,8 @@ export class ProfileComponent {
       .subscribe({
         next: ({ user }) => {
           this.user.set(user);
-          this.statusMessage.set('Preferences saved.');
+          this.statusMessage.set('');
+          this.toast.show('Preferences saved', 'Your changes have been saved.');
         },
         error: (error: unknown) => {
           this.saveError.set(
@@ -207,7 +217,8 @@ export class ProfileComponent {
           this.user.set(user);
           this.categoryForm.reset();
           this.categorySubmitted.set(false);
-          this.statusMessage.set(`${categoryName} added to your categories.`);
+          this.statusMessage.set('');
+          this.toast.show('Category added.', `${categoryName} is ready to use.`);
         },
         error: (error: unknown) => {
           this.categoryRequestError.set(
@@ -243,7 +254,8 @@ export class ProfileComponent {
       .subscribe({
         next: ({ user }) => {
           this.user.set(user);
-          this.statusMessage.set(`${categoryName} removed. Existing sessions are unchanged.`);
+          this.statusMessage.set('');
+          this.toast.show('Category removed.', `${categoryName} was removed. Existing sessions are unchanged.`);
           afterNextRender(() => document.getElementById('profile-new-category')?.focus(), {
             injector: this.injector,
           });

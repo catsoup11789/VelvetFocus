@@ -4,8 +4,10 @@
 
 - Focus and break timers with cycle progress, browser-tab countdown, and floating timer.
 - Task categories, optional looping audio, completion chime, and browser notifications.
-- Automatic and manual session logging, searchable history, and weekly statistics.
+- Automatic and manual session logging, searchable history sortable by date, task, category, or duration, and weekly statistics.
 - Account authentication and optional email-based password recovery.
+
+The included lo-fi selections are from [OpenLo-Fi](https://github.com/btahir/open-lofi), whose catalog identifies them as CC0-1.0. Choose a session track on Focus or preview and save a default in Preferences. The default is Random, which picks a track at the start of each focus session; a manual selection before starting takes precedence.
 
 ## Setup
 
@@ -23,16 +25,16 @@
 
 ## Environment variables
 
-| Variable | Requirement |
-| --- | --- |
-| `MONGODB_URI` | Required: MongoDB connection URI. |
-| `AUTH_JWT_SECRET` | Required: unique random signing secret of at least 32 characters. |
-| `API_PORT` | Optional: defaults to `3000`; update `apps/web/proxy.conf.json` if changed locally. |
-| `WEB_APP_ORIGIN` | Required in production: HTTPS app origin. Defaults to `http://localhost:4200` locally. |
-| `NODE_ENV` | Set to `production` in production. |
-| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Required for password recovery; leave `SMTP_PASSWORD` empty to disable it. |
-| `SMTP_PORT`, `SMTP_SECURE` | Optional: default to `465` and `true`. |
-| `SMTP_FROM` | Optional: defaults to `SMTP_USER`. |
+| Variable                                  | Requirement                                                                                                                                      |
+|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
+| `MONGODB_URI`                             | Required: MongoDB connection URI.                                                                                                                |
+| `AUTH_JWT_SECRET`                         | Required: unique random signing secret of at least 32 characters.                                                                                |
+| `PORT`, `API_PORT`                        | Optional: hosting-provided `PORT` takes priority over `API_PORT`, then defaults to `3000`. Update `apps/web/proxy.conf.json` if changed locally. |
+| `WEB_APP_ORIGIN`                          | Required in production: HTTPS app origin. Defaults to `http://localhost:4200` locally.                                                           |
+| `NODE_ENV`                                | Set to `production` in production.                                                                                                               |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Required for password recovery; leave `SMTP_PASSWORD` empty to disable it.                                                                       |
+| `SMTP_PORT`, `SMTP_SECURE`                | Optional: default to `465` and `true`.                                                                                                           |
+| `SMTP_FROM`                               | Optional: defaults to `SMTP_USER`.                                                                                                               |
 
 Never commit credentials or database connection strings containing secrets.
 When SMTP is disabled, the login page hides password recovery and direct recovery requests show it as unavailable.
@@ -46,4 +48,4 @@ npm run test:e2e                  # Browser tests
 ```
 
 - Set `TEST_MONGODB_URI` to a local MongoDB server to run API integration tests; they create and remove uniquely named test databases.
-- Set `PHASE3_TEST_API` to an isolated API backed by a dedicated disposable database to run full-stack browser tests. They do not clean up their data; never use production or shared databases.
+- Set `PHASE3_TEST_API` to an isolated API backed by a dedicated disposable database to run full-stack browser tests. They do not clean up their data and never use production or shared databases.

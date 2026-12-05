@@ -1,5 +1,5 @@
 .profile-main {
-  width: min(100% - 2rem, 50rem);
+  width: min(100% - 2rem, 80rem);
   margin: 2rem auto 3rem;
 }
 
@@ -10,7 +10,7 @@
 .profile-title h1 {
   margin: 0 0 0.35rem;
   color: var(--color-text);
-  font-size: 2.376rem;
+  font-size: 2.6136rem;
   line-height: 1.3;
 }
 
@@ -19,7 +19,7 @@
 .profile-save-row > p {
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.792rem;
+  font-size: 0.8712rem;
   line-height: 1.55;
 }
 
@@ -39,7 +39,9 @@
 .profile-error h2 {
   margin: 0 0 0.4rem;
   color: var(--color-text);
-  font-size: 1.2rem;
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  font-size: 1.32rem;
 }
 
 .profile-error p {
@@ -54,14 +56,24 @@
   gap: 1rem;
 }
 
+.profile-form {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface-raised);
+}
+
 .profile-section-heading h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  font-size: 1.32rem;
 }
 .profile-section-heading p {
   margin: 0.35rem 0 0;
   color: var(--color-muted);
-  font-size: 0.825rem;
+  font-size: 0.9075rem;
   line-height: 1.5;
 }
 .profile-categories {
@@ -79,7 +91,9 @@
 .profile-panel h2 {
   margin: 0 0 0.25rem;
   color: var(--color-text);
-  font-size: 1.2rem;
+  font-family: var(--font-family-base);
+  font-weight: 700;
+  font-size: 1.32rem;
   line-height: 1.35;
 }
 
@@ -102,13 +116,13 @@
 .profile-account__details dt {
   margin-bottom: 0.35rem;
   color: var(--color-muted);
-  font-size: 0.748rem;
+  font-size: 0.8228rem;
 }
 
 .profile-account__details dd {
   margin: 0;
   color: var(--color-text);
-  font-size: 0.88rem;
+  font-size: 0.968rem;
 }
 
 .profile-duration-grid {
@@ -128,11 +142,23 @@
 
 .profile-field label {
   color: var(--color-text);
-  font-size: 0.748rem;
+  font-size: 0.8228rem;
   font-weight: 500;
 }
 
-.profile-field app-select { font-size: 0.858rem; }
+.profile-field app-select { font-size: 0.9438rem; }
+
+.profile-track-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+.profile-track-controls app-select {
+  flex: 1;
+}
+.profile-preview {
+  min-height: 2.75rem;
+  flex: none;
+}
 
 .profile-field input,
 .profile-field select {
@@ -140,7 +166,7 @@
   min-height: 2.5rem;
   padding: 0.55rem 0.7rem;
   font: inherit;
-  font-size: 0.858rem;
+  font-size: 0.9438rem;
 }
 
 .profile-field input[aria-invalid='true'] {
@@ -161,14 +187,14 @@
   right: 0.65rem;
   transform: translateY(-50%);
   color: var(--color-muted);
-  font-size: 0.77rem;
+  font-size: 0.847rem;
   pointer-events: none;
 }
 
 .profile-help,
 .profile-field__error {
   margin: 0;
-  font-size: 0.715rem;
+  font-size: 0.7865rem;
   line-height: 1.45;
 }
 
@@ -186,7 +212,7 @@
   border: 1px solid var(--color-error);
   border-radius: 0.5rem;
   color: var(--color-text);
-  font-size: 0.825rem;
+  font-size: 0.9075rem;
   line-height: 1.5;
 }
 
@@ -228,7 +254,7 @@
   background-color: var(--color-accent);
   color: var(--color-accent-text);
   font: inherit;
-  font-size: 0.792rem;
+  font-size: 0.8712rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -262,7 +288,7 @@
   border-radius: 999px;
   background-color: var(--color-surface-raised);
   color: var(--color-text);
-  font-size: 0.715rem;
+  font-size: 0.7865rem;
 }
 
 .profile-category-chip--coding {
@@ -304,7 +330,7 @@
 .profile-empty {
   margin: 0.9rem 0 0;
   color: var(--color-muted);
-  font-size: 0.825rem;
+  font-size: 0.9075rem;
   line-height: 1.5;
 }
 
@@ -320,7 +346,7 @@
 .profile-audio-mode legend {
   margin-bottom: 0.5rem;
   color: var(--color-text);
-  font-size: 0.748rem;
+  font-size: 0.8228rem;
   font-weight: 500;
 }
 
@@ -330,7 +356,7 @@
   align-items: center;
   gap: 0.45rem;
   color: var(--color-muted);
-  font-size: 0.748rem;
+  font-size: 0.8228rem;
   cursor: pointer;
 }
 
@@ -352,10 +378,6 @@
   gap: 1rem;
 }
 
-.profile-save-row > p {
-  max-width: 25rem;
-}
-
 @media (max-width: 719px) {
   .profile-main {
     width: calc(100% - 2rem);
@@ -366,11 +388,11 @@
     margin-bottom: 1.5rem;
   }
 
-  .profile-title h1 {
-    font-size: 2.376rem;
+  .profile-panel {
+    padding: 1rem;
   }
 
-  .profile-panel {
+  .profile-form {
     padding: 1rem;
   }
 
@@ -402,10 +424,6 @@
   .profile-save-row {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .profile-save-row > p {
-    max-width: none;
   }
 
   .profile-save-row > .profile-button {

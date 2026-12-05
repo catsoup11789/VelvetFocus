@@ -49,7 +49,7 @@
     </div>
     <div class="stats-metrics">
       <section class="stats-panel stats-metric stats-metric--hours">
-        <h3>Total hours focused</h3>
+        <h3><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>Total hours focused</h3>
         <strong>{{ hours(result.totalMinutes) }}</strong>
         <p>
           {{ result.sessionCount }} completed
@@ -57,7 +57,7 @@
         </p>
       </section>
       <section class="stats-panel stats-metric stats-metric--streak">
-        <h3>Focus streak</h3>
+        <h3><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4-2 5-2 8-1-1-2-2-2-4-3 3-4 5-4 8a8 8 0 0 0 16 0c0-3-2-6-4-8 0 3-1 4-2 4 0-3 0-5-2-8Z" /></svg>Focus streak</h3>
         <strong>{{ result.streak }} {{ result.streak === 1 ? 'day' : 'days' }}</strong>
         <p>
           @if (activeDays() === 7) {
@@ -74,7 +74,7 @@
         </p>
       </section>
       <section class="stats-panel stats-metric stats-metric--category">
-        <h3>Top category</h3>
+        <h3><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h8l8 8-7 7-9-9V5Z" /><circle cx="8" cy="9" r="1" /></svg>Top category</h3>
         @if (result.categories[0]; as top) {
           <strong>{{ top.name }}</strong>
           <p>
@@ -116,7 +116,7 @@
                     <div class="bar" [class.bar--zero]="day.minutes === 0" [style.height.%]="(day.minutes / (chartStep() * 4)) * 100">
                       <span class="bar-value">{{ day.minutes }}</span>
                     </div>
-                    <small><span>{{ day.date | date: 'EEE' }}</span> <span>{{ day.date | date: 'MMM d' }}</span></small>
+                    <small><span>{{ day.date | date: 'EEE' }}</span> <span><span>{{ day.date | date: 'MMM' }}</span>&ngsp;<span>{{ day.date | date: 'd' }}</span></span></small>
                   </div>
                 }
               </div>

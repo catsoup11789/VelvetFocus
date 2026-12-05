@@ -5,6 +5,8 @@ import { of } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import type { UserSummary } from '../core/auth/user.types';
 import { ProfileComponent } from './profile.component';
+import { FocusAudioService } from '../core/focus/focus-audio.service';
+import { signal } from '@angular/core';
 
 const profile: UserSummary = {
   id: 'user-1',
@@ -15,7 +17,7 @@ const profile: UserSummary = {
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
-    selectedTrack: 'midnight-study',
+    selectedTrack: 'chapter-by-lamplight',
     audioMode: 'focus',
   },
 };
@@ -47,6 +49,9 @@ describe('ProfileComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authService },
+        { provide: FocusAudioService, useValue: {
+          previewing: signal(false), previewError: signal(''), stopPreview: vi.fn(), preview: vi.fn(),
+        } },
       ],
     }).compileComponents();
   });

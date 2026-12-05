@@ -10,7 +10,7 @@ const user = {
     focusMinutes: 1,
     shortBreakMinutes: 2,
     longBreakMinutes: 3,
-    selectedTrack: 'midnight-study',
+    selectedTrack: 'chapter-by-lamplight',
     audioMode: 'mute',
   },
 };
@@ -146,9 +146,11 @@ test('focus screen supports keyboard navigation and reflows with accessible cont
   });
   expect(violations).toEqual([]);
   await page.getByLabel('Task name').focus();
+  await expect(page.getByRole('button', { name: 'Clear task' })).toHaveCount(0);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Clear task' })).toBeDisabled();
+  await expect(page.getByLabel('Category', { exact: true })).toBeFocused();
   await page.getByLabel('Task name').fill('Test');
+  await expect(page.getByRole('button', { name: 'Clear task' })).toBeVisible();
   await page.getByLabel('Task name').focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Clear task' })).toBeFocused();
@@ -168,15 +170,24 @@ test('clear task keeps the category and timer progress while removing the saved 
   const task = page.getByLabel('Task name');
   const category = page.getByRole('combobox', { name: 'Category' });
   const clear = page.getByRole('button', { name: 'Clear task' });
+  await expect(clear).toHaveCount(0);
+  await task.fill('Write');
+  await expect(clear).toBeVisible();
+  await task.fill('');
+  await expect(clear).toHaveCount(0);
   await task.fill('Write');
   await category.click();
   await page.getByRole('option', { name: 'Reading', exact: true }).click();
   await page.getByRole('button', { name: /start/i }).click();
-  await expect(clear).toBeDisabled();
+  await expect(clear).toHaveCount(0);
   await page.clock.fastForward('00:10');
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(clear).toBeVisible();
+  await task.fill('');
+  await expect(clear).toBeVisible();
   await clear.click();
   await expect(task).toBeEmpty();
+  await expect(clear).toHaveCount(0);
   await expect(task).toBeFocused();
   await expect(category).toContainText('Reading');
   await expect(page.getByText('00:50')).toBeVisible();
@@ -189,7 +200,8 @@ test('clear task keeps the category and timer progress while removing the saved 
   await expect(page.getByText('Enter a task name.')).toBeVisible();
 });
 
-test('timer reset feedback is prominent beside the controls', async ({ page }) => {
+test('timer confirmations appear as temporary toasts', async ({ page }) => {
+  await page.clock.install();
   await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
   await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
   await page.route('**/api/sessions**', (route) => route.fulfill({
@@ -199,14 +211,69 @@ test('timer reset feedback is prominent beside the controls', async ({ page }) =
   for (const theme of ['dark', 'light']) {
     await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
-    const status = page.getByRole('status').filter({ hasText: 'Timer reset.' });
+    const status = page.locator('app-toast').getByRole('status');
+    const toast = page.locator('app-toast .toast');
     await expect(status).toBeVisible();
-    await expect(status).toHaveCSS('font-weight', '600');
-    const statusBox = (await status.boundingBox())!;
-    const actions = (await page.locator('.timer-actions').boundingBox())!;
-    expect(statusBox.y).toBeGreaterThanOrEqual(actions.y + actions.height);
+    await expect(status).toContainText('Timer reset.');
+    const position = await page.locator('app-toast .toast-region').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { left: box.left, bottom: window.innerHeight - box.bottom };
+    });
+    expect(position.left).toBeCloseTo(16, 0);
+    expect(position.bottom).toBeCloseTo(16, 0);
+    await page.clock.fastForward(3000);
+    await expect(status).toContainText('Timer reset.');
+    await page.clock.fastForward(1500);
+    await expect(toast).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
+
+  const reset = page.getByRole('button', { name: 'Reset', exact: true });
+  await reset.click();
+  const dismiss = page.getByRole('button', { name: 'Dismiss notification' });
+  await dismiss.focus();
+  await page.clock.fastForward(5000);
+  await expect(dismiss).toBeVisible();
+  await dismiss.press('Enter');
+  await expect(dismiss).toHaveCount(0);
+  await expect(reset).toBeFocused();
+});
+
+test('toast animates in and out without blocking a new notification', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('velvetfocus.access-token', 'focus-token'));
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
+  await page.route('**/api/sessions**', (route) => route.fulfill({
+    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
+  }));
+  await page.goto('/focus');
+  const reset = page.getByRole('button', { name: 'Reset', exact: true });
+  await reset.click();
+  const toast = page.locator('app-toast .toast');
+  await expect(toast).toHaveCSS('animation-name', /toast-enter$/);
+
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  const leaving = page.locator('app-toast .toast-leaving');
+  await expect(leaving).toHaveAttribute('inert', '');
+  await expect(leaving).toHaveAttribute('aria-hidden', 'true');
+  await expect(leaving).toHaveCSS('pointer-events', 'none');
+  const duration = await leaving.evaluate((element) => {
+    const exit = element.getAnimations().find((animation) => !(animation instanceof CSSAnimation));
+    if (!exit) throw new Error('Toast exit animation was not started');
+    exit.pause();
+    return exit.effect?.getTiming().duration;
+  });
+  expect(duration).toBe(180);
+  await reset.click();
+  await expect(page.locator('app-toast').getByRole('status')).toContainText('Timer reset.');
+  await expect(page.locator('app-toast').getByRole('status')).toHaveCount(1);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toHaveCount(0);
+  await reset.click();
+  await expect(toast).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toHaveCount(0);
 });
 
 test('timer ring tracks elapsed progress, pause, reset, and timer changes', async ({ page }) => {
@@ -471,7 +538,191 @@ test('audio follows the selected timer mode and can be muted', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Play audio' })).toBeDisabled();
 });
 
-test('sample audio loops without stopping a running focus timer', async ({ page }) => {
+test('random preference selects a track for each new focus session but not resumes', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
+    Math.random = () => 0;
+  });
+  await page.route('**/api/users/me', (route) => route.fulfill({
+    json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'mute', selectedTrack: 'random' } } },
+  }));
+  await page.route('**/api/sessions**', (route) => route.fulfill({
+    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
+  }));
+  await page.goto('/focus');
+  const selector = page.getByRole('combobox', { name: 'Lo-fi radio' });
+  await page.getByLabel('Task name').fill('Random music');
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(selector).toContainText('2 AM Debug Loop');
+  await page.clock.fastForward(1000);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(selector).toContainText('2 AM Debug Loop');
+  await page.clock.fastForward(1000);
+  await page.reload();
+  await expect(selector).toContainText('2 AM Debug Loop');
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Short Break', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Switch timer' }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(selector).toContainText('2 AM Debug Loop');
+  await page.clock.fastForward(1000);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Focus', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Switch timer' }).click();
+  await selector.click();
+  await page.getByRole('option', { name: 'Warm Constellations' }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(selector).toContainText('Warm Constellations');
+  await page.clock.fastForward(1000);
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reset timer' }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(selector).toContainText('2 AM Debug Loop');
+});
+
+test('selected music plays and switches without restarting the timer', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) {
+        (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio = this;
+      }
+      return play.call(this);
+    };
+  });
+  await page.route('**/api/users/me', (route) => route.fulfill({
+    json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus', selectedTrack: 'moonlit-moss' } } },
+  }));
+  await page.route('**/api/sessions**', (route) => route.fulfill({
+    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
+  }));
+  await page.goto('/focus');
+  const selector = page.getByRole('combobox', { name: 'Lo-fi radio' });
+  await expect(selector).toContainText('Moonlit Moss');
+  await page.getByLabel('Task name').fill('Listen to music');
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(page.getByRole('button', { name: 'Pause audio' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => {
+    const audio = (window as Window & { focusAudio?: HTMLAudioElement }).focusAudio;
+    return audio && { path: new URL(audio.src).pathname, playing: !audio.paused, duration: audio.duration };
+  })).toMatchObject({ path: '/audio/moonlit-moss.mp3', playing: true, duration: expect.any(Number) });
+  await selector.click();
+  await expect(page.getByRole('option')).toHaveCount(20);
+  await page.getByRole('option', { name: 'Chapter By Lamplight' }).click();
+  await expect(selector).toContainText('Chapter By Lamplight');
+  await expect.poll(() => page.evaluate(() => {
+    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
+    return { path: new URL(audio.src).pathname, playing: !audio.paused, loop: audio.loop };
+  })).toEqual({ path: '/audio/chapter-by-lamplight.mp3', playing: true, loop: true });
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Pause audio' }).click();
+  await selector.click();
+  await page.getByRole('option', { name: 'Rain Off the Neon Signs' }).click();
+  await expect(page.getByRole('button', { name: 'Play audio' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play audio' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const audio = (window as Window & { focusAudio: HTMLAudioElement }).focusAudio;
+    return { path: new URL(audio.src).pathname, playing: !audio.paused };
+  })).toEqual({ path: '/audio/rain-off-the-neon-signs.mp3', playing: true });
+});
+
+test('preferences preview pauses and resumes focus music without changing its track', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this instanceof HTMLAudioElement) {
+        const state = window as Window & { audioPlayers?: HTMLAudioElement[] };
+        state.audioPlayers ??= [];
+        if (!state.audioPlayers.includes(this)) state.audioPlayers.push(this);
+      }
+      return play.call(this);
+    };
+  });
+  await page.route('**/api/users/me', (route) => route.fulfill({
+    json: { user: { ...user, preferences: { ...user.preferences, audioMode: 'focus' } } },
+  }));
+  await page.route('**/api/sessions**', (route) => route.fulfill({
+    json: { sessions: [], total: 0, totalMinutes: 0, page: 1, limit: 8, categories: [] },
+  }));
+  await page.goto('/focus');
+  await page.getByLabel('Task name').fill('Focus with a preview');
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(page.getByRole('button', { name: 'Pause audio' })).toBeVisible();
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  const select = page.getByRole('combobox', { name: 'Default track' });
+  await select.click();
+  await page.getByRole('option', { name: 'Moonlit Moss' }).click();
+  const players = () => page.evaluate(() =>
+    ((window as Window & { audioPlayers?: HTMLAudioElement[] }).audioPlayers ?? [])
+      .map((audio) => ({ path: new URL(audio.src).pathname, paused: audio.paused })),
+  );
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await expect(page.getByRole('button', { name: 'Stop preview' })).toBeVisible();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: true },
+    { path: '/audio/moonlit-moss.mp3', paused: false },
+  ]);
+  await page.getByRole('button', { name: 'Stop preview' }).click();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: false },
+    { path: '/audio/moonlit-moss.mp3', paused: true },
+  ]);
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: false },
+    { path: '/audio/moonlit-moss.mp3', paused: true },
+  ]);
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await select.click();
+  await page.getByRole('option', { name: 'Moonlit Moss' }).click();
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await select.click();
+  await page.getByRole('option', { name: 'Almost Floating' }).click();
+  await expect(page.getByRole('button', { name: 'Preview track' })).toBeVisible();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: false },
+    { path: '/audio/moonlit-moss.mp3', paused: true },
+  ]);
+  await select.click();
+  await page.getByRole('option', { name: 'Moonlit Moss' }).click();
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await page.getByRole('complementary', { name: 'Current timer' }).getByRole('button', { name: 'Pause', exact: true }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Stop preview' }).click();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: true },
+    { path: '/audio/moonlit-moss.mp3', paused: true },
+  ]);
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect.poll(players).toEqual([
+    { path: '/audio/chapter-by-lamplight.mp3', paused: true },
+    { path: '/audio/moonlit-moss.mp3', paused: true },
+  ]);
+  await expect(page.getByRole('combobox', { name: 'Lo-fi radio' })).toContainText('Chapter By Lamplight');
+});
+
+test('preferences reports preview playback failures', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
+    HTMLMediaElement.prototype.play = () => Promise.reject(new Error('blocked'));
+  });
+  await page.route('**/api/users/me', (route) => route.fulfill({ json: { user } }));
+  await page.goto('/preferences');
+  await page.getByRole('button', { name: 'Preview track' }).click();
+  await expect(page.getByRole('alert')).toContainText('The track preview could not start.');
+  await expect(page.getByRole('button', { name: 'Preview track' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Default track' }).click();
+  await page.getByRole('option', { name: 'Moonlit Moss' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('selected audio loops without stopping a running focus timer', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('velvetfocus.access-token', 'focus-token');
     const play = HTMLMediaElement.prototype.play;
@@ -609,6 +860,11 @@ test('audio playback failures can be retried from the floating timer', async ({ 
     expect(noticeBox!.height).toBeLessThanOrEqual(48);
     expect(retryBox!.height).toBeGreaterThanOrEqual(44);
     expect(retryBox!.x + retryBox!.width).toBeLessThanOrEqual(width);
+    await expect.poll(async () => {
+      const height = await timer.evaluate((element) => element.offsetHeight);
+      const padding = await page.locator('main').evaluate((element) => parseFloat(getComputedStyle(element).paddingBottom));
+      return Math.abs(padding - height - 16);
+    }).toBeLessThan(1);
   }
   await retry.click();
   await expect(timer.getByRole('alert')).toContainText('Audio could not start');

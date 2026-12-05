@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime, finalize, forkJoin, Subject, switchMap, catchError, of, tap } from 'rxjs';
@@ -10,10 +10,13 @@ import {
   type SessionInput,
   type SessionPage,
   type SessionRecord,
+  type SessionSort,
+  type SessionSortField,
 } from '../core/sessions/session.service';
 import { SelectComponent } from '../shared/select.component';
 import { DateTimeComponent, parseDate } from '../shared/date-time.component';
 import { ConfirmationService } from '../shared/confirmation.service';
+import { ToastService } from '../shared/toast.service';
 
 @Component({
   selector: 'app-history',
@@ -26,7 +29,9 @@ export class HistoryComponent {
   private readonly auth = inject(AuthService);
   private readonly sessions = inject(SessionService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly confirmations = inject(ConfirmationService);
+  private readonly toast = inject(ToastService);
   private readonly reloads = new Subject<void>();
   private filterVersion = 0;
   readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('editor');
@@ -49,6 +54,19 @@ export class HistoryComponent {
     { value: 'all', label: 'All dates' }, { value: 'week', label: 'This week' },
     { value: 'last-week', label: 'Last week' }, { value: 'custom', label: 'Choose dates' },
   ];
+  readonly sortOptions: (SessionSort & { value: string; label: string })[] = [
+    { field: 'completedAt', direction: 'desc', value: 'completedAt:desc', label: 'Date: newest first' },
+    { field: 'completedAt', direction: 'asc', value: 'completedAt:asc', label: 'Date: oldest first' },
+    { field: 'taskName', direction: 'asc', value: 'taskName:asc', label: 'Task name: A–Z' },
+    { field: 'taskName', direction: 'desc', value: 'taskName:desc', label: 'Task name: Z–A' },
+    { field: 'category', direction: 'asc', value: 'category:asc', label: 'Category: A–Z' },
+    { field: 'category', direction: 'desc', value: 'category:desc', label: 'Category: Z–A' },
+    { field: 'durationMinutes', direction: 'asc', value: 'durationMinutes:asc', label: 'Duration: shortest first' },
+    { field: 'durationMinutes', direction: 'desc', value: 'durationMinutes:desc', label: 'Duration: longest first' },
+  ];
+  readonly sort = signal<SessionSort>({ field: 'completedAt', direction: 'desc' });
+  readonly loadedSort = signal<SessionSort>({ field: 'completedAt', direction: 'desc' });
+  readonly sortControl = this.fb.nonNullable.control('completedAt:desc');
   readonly loading = signal(false);
   readonly mobileFiltersOpen = signal(false);
   readonly resultsStale = signal(false);
@@ -105,6 +123,7 @@ export class HistoryComponent {
             return of(null);
           }
           const dates = dateRange(values.range, values.from, values.to);
+          const sort = this.sort();
           return forkJoin({
             profile: this.auth.getProfile(),
             page: this.sessions.list({
@@ -113,8 +132,10 @@ export class HistoryComponent {
               from: dates.from,
               to: dates.to,
               page: this.pageNumber(),
+              sort,
             }),
             filterVersion: of(filterVersion),
+            sort: of(sort),
           }).pipe(
             catchError((error: unknown) => {
               this.loadError.set(
@@ -138,6 +159,7 @@ export class HistoryComponent {
           return;
         }
         this.page.set(result.page);
+        this.loadedSort.set(result.sort);
         this.resultsStale.set(result.filterVersion !== this.filterVersion);
       });
     this.filters.valueChanges
@@ -149,9 +171,33 @@ export class HistoryComponent {
         this.pageNumber.set(1);
         this.reload();
       });
+    this.sortControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      const option = this.sortOptions.find((item) => item.value === value);
+      if (option) this.setSort({ field: option.field, direction: option.direction });
+    });
     this.reload();
   }
 
+  sortBy(field: SessionSortField): void {
+    const current = this.sort();
+    const direction = current.field === field
+      ? (current.direction === 'asc' ? 'desc' : 'asc')
+      : (field === 'completedAt' ? 'desc' : 'asc');
+    this.setSort({ field, direction });
+  }
+  sortOrder(field: SessionSortField): 'ascending' | 'descending' | null {
+    const sort = this.loadedSort();
+    return sort.field === field ? (sort.direction === 'asc' ? 'ascending' : 'descending') : null;
+  }
+  private setSort(sort: SessionSort): void {
+    if (sort.field === this.sort().field && sort.direction === this.sort().direction) return;
+    this.sort.set(sort);
+    this.sortControl.setValue(`${sort.field}:${sort.direction}`, { emitEvent: false });
+    this.filterVersion++;
+    this.resultsStale.set(true);
+    this.pageNumber.set(1);
+    this.reload();
+  }
   reload(): void {
     this.reloads.next();
   }
@@ -217,6 +263,7 @@ export class HistoryComponent {
       completedAt: localDateTime(date),
       notes: session?.notes ?? '',
     });
+    this.changeDetector.detectChanges();
     this.dialog()?.nativeElement.showModal();
   }
 
@@ -298,7 +345,8 @@ export class HistoryComponent {
       .subscribe({
         next: () => {
           this.closeEditor();
-          this.status.set(current ? 'Session updated.' : 'Session added.');
+          this.status.set('');
+          this.toast.show(current ? 'Session updated.' : 'Session added.', 'Your session has been saved.');
           this.pageNumber.set(1);
           this.reload();
         },
@@ -325,7 +373,8 @@ export class HistoryComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.status.set('Session deleted.');
+          this.status.set('');
+          this.toast.show('Session deleted.', 'The session was removed from your history.');
           [...document.querySelectorAll<HTMLButtonElement>('.history-add')]
             .find((button) => button.getClientRects().length > 0)
             ?.focus();
