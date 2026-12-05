@@ -576,6 +576,15 @@ test('media timeline follows focus progress without seeking the timer or audio',
   expect(seek.after).toBe(seek.before);
   expect(seek.position?.position).toBeCloseTo(10, 0);
   await expect(page).toHaveTitle('00:50 · Focus | VelvetFocus');
+  await page.getByRole('button', { name: 'Pause audio' }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition,
+  )).toBeUndefined();
+  await page.clock.fastForward('00:05');
+  await page.getByRole('button', { name: 'Play audio' }).click();
+  await expect.poll(() => page.evaluate(() =>
+    (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition?.position,
+  )).toBeCloseTo(15, 0);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition,
@@ -584,10 +593,15 @@ test('media timeline follows focus progress without seeking the timer or audio',
     (window as Window & { mediaActions?: Partial<Record<MediaSessionAction, MediaSessionActionHandler | null>> })
       .mediaActions?.seekto,
   )).toBeNull();
+  const pausedPosition = await page.evaluate(() => {
+    const saved = sessionStorage.getItem('velvetfocus.timer.focus-user');
+    if (!saved) throw new Error('Saved focus timer not found.');
+    return 60 - JSON.parse(saved).remainingMs / 1000;
+  });
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition?.position,
-  )).toBeCloseTo(10, 0);
+  )).toBeCloseTo(pausedPosition, 0);
   await page.clock.fastForward('00:51');
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { mediaPosition?: MediaPositionState }).mediaPosition,

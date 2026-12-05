@@ -137,7 +137,7 @@ body:has(.timer-float) main {
   opacity: 1;
 }
 
-:root[data-theme='dark'] :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+:root:not([data-theme='light']) :where(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
   background-image: none;
 }
 

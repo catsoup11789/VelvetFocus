@@ -17,6 +17,7 @@ export function presentUser(user: UserDocument) {
       selectedTrack: user.preferences.selectedTrack === 'midnight-study'
         ? LEGACY_AUDIO_TRACK : user.preferences.selectedTrack,
       audioMode: user.preferences.audioMode,
+      theme: user.preferences.theme ?? 'dark',
     },
   };
 }

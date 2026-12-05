@@ -39,7 +39,7 @@
       >
         <div class="profile-section-heading">
           <h2>Session preferences</h2>
-          <p>Save your timer and audio defaults together.</p>
+          <p>Save your timer, audio, and appearance defaults together.</p>
         </div>
         <section class="profile-panel" aria-labelledby="profile-timer-title">
           <h2 id="profile-timer-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>Timer Durations</h2>
@@ -178,13 +178,22 @@
           </fieldset>
         </section>
 
+        <section class="profile-panel" aria-labelledby="profile-appearance-title">
+          <h2 id="profile-appearance-title"><svg class="vf-icon vf-heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16c-2-2-3-4.7-3-8s1-6 3-8Z" /></svg>Appearance</h2>
+          <p>Choose a cozy palette for your space. Preview it here, then save your preferences.</p>
+          <div class="profile-field profile-theme">
+            <label for="profile-theme">Theme</label>
+            <app-select controlId="profile-theme" label="Theme" formControlName="theme" [options]="themeOptions" />
+          </div>
+        </section>
+
         @if (saveError()) {
           <p class="profile-request-error" role="alert">{{ saveError() }}</p>
         }
 
         <div class="profile-save-row">
           <p>
-            Save your timer and audio defaults to use them across devices.
+            Save your timer, audio, and appearance defaults to use them across devices.
           </p>
           <button class="profile-button" type="submit" [disabled]="savingPreferences()">
             {{ savingPreferences() ? 'Saving…' : 'Save Preferences' }}

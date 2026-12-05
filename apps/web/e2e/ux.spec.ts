@@ -794,6 +794,51 @@ test('focused page controls scroll clear of the sticky header', async ({ page })
   }
 });
 
+test('themes preview, save to the account, and revert unsaved changes', async ({ page }) => {
+  await setup(page);
+  let savedTheme = 'dark';
+  let failSave = false;
+  await page.route('**/api/users/me', (route) =>
+    route.fulfill({ json: { user: { ...user, preferences: { ...user.preferences, theme: savedTheme } } } }),
+  );
+  await page.route('**/api/users/preferences', async (route) => {
+    if (failSave) return route.fulfill({ status: 503 });
+    savedTheme = route.request().postDataJSON().theme;
+    return route.fulfill({ json: { user: { ...user, preferences: { ...user.preferences, theme: savedTheme } } } });
+  });
+  const choose = async (label: string) => {
+    await page.getByRole('combobox', { name: 'Theme' }).click();
+    await page.getByRole('option', { name: label }).click();
+  };
+  await page.goto('/preferences');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  for (const [label, theme] of [
+    ['Moss & Moonlight', 'forest'],
+    ['Midnight Blue', 'midnight'],
+    ['Warm Ember', 'ember'],
+    ['Dusty Rose', 'rose'],
+  ]) {
+    await choose(label);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    expect(savedTheme).toBe('dark');
+  }
+  await page.getByRole('button', { name: 'Save Preferences' }).click();
+  await expect.poll(() => savedTheme).toBe('rose');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose');
+  await expect(page.getByRole('combobox', { name: 'Theme' })).toContainText('Dusty Rose');
+  await choose('Midnight Blue');
+  failSave = true;
+  await page.getByRole('button', { name: 'Save Preferences' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight');
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'rose');
+  await page.getByRole('link', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
 test('dark theme uses the supplied palette for primary surfaces and states', async ({ page }) => {
   await setup(page);
   await page.goto('/focus');

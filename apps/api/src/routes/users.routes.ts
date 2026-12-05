@@ -9,7 +9,7 @@ import {
 import { ApiError } from '../errors.js';
 import { supportsTransactions } from '../database.js';
 import { Session } from '../models/session.model.js';
-import { AUDIO_PREFERENCES, User } from '../models/user.model.js';
+import { AUDIO_PREFERENCES, THEMES, User } from '../models/user.model.js';
 import { presentUser } from '../user.presenter.js';
 import { parseBody } from '../validation.js';
 
@@ -20,6 +20,7 @@ const preferencesSchema = z
     longBreakMinutes: z.number().int().min(1).max(60).optional(),
     selectedTrack: z.enum(AUDIO_PREFERENCES).optional(),
     audioMode: z.enum(['focus', 'break', 'mute']).optional(),
+    theme: z.enum(THEMES).optional(),
   })
   .strict()
   .refine((preferences) => Object.keys(preferences).length > 0, {

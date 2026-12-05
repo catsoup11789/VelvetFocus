@@ -2,12 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import type { ApiUserResponse, AuthResponse, UserPreferences, UserSummary } from './user.types';
+import { ThemeService } from '../theme.service';
 
 const TOKEN_STORAGE_KEY = 'velvetfocus.access-token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly theme = inject(ThemeService);
   private readonly userState = signal<UserSummary | null>(null);
   private readonly tokenState = signal<string | null>(sessionStorage.getItem(TOKEN_STORAGE_KEY));
 
@@ -54,13 +56,19 @@ export class AuthService {
   getProfile(): Observable<ApiUserResponse> {
     return this.http
       .get<ApiUserResponse>('/api/users/me')
-      .pipe(tap(({ user }) => this.userState.set(user)));
+      .pipe(tap(({ user }) => {
+        this.userState.set(user);
+        this.theme.apply(user.preferences.theme);
+      }));
   }
 
   updatePreferences(preferences: UserPreferences): Observable<ApiUserResponse> {
     return this.http
       .put<ApiUserResponse>('/api/users/preferences', preferences)
-      .pipe(tap(({ user }) => this.userState.set(user)));
+      .pipe(tap(({ user }) => {
+        this.userState.set(user);
+        this.theme.apply(user.preferences.theme);
+      }));
   }
 
   addCategory(categoryName: string): Observable<ApiUserResponse> {
@@ -83,11 +91,13 @@ export class AuthService {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
     this.tokenState.set(null);
     this.userState.set(null);
+    this.theme.apply('dark');
   }
 
   private acceptAuthentication(response: AuthResponse): void {
     sessionStorage.setItem(TOKEN_STORAGE_KEY, response.token);
     this.tokenState.set(response.token);
     this.userState.set(response.user);
+    this.theme.apply(response.user.preferences.theme);
   }
 }

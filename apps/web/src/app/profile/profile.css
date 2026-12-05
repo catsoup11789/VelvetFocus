@@ -140,6 +140,11 @@
   gap: 0.4rem;
 }
 
+.profile-theme {
+  margin-top: 1rem;
+  max-width: 24rem;
+}
+
 .profile-field label {
   color: var(--color-text);
   font-size: 0.8228rem;

@@ -1,4 +1,5 @@
 import type { AudioPreference } from '../focus/audio-tracks';
+import type { Theme } from '../theme';
 
 export type AudioMode = 'focus' | 'break' | 'mute';
 
@@ -8,6 +9,7 @@ export interface UserPreferences {
   longBreakMinutes: number;
   selectedTrack: AudioPreference;
   audioMode: AudioMode;
+  theme: Theme;
 }
 
 export interface UserSummary {

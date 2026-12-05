@@ -84,6 +84,23 @@ for (const path of [
   });
 }
 
+test('new themes remain accessible across the main screens', async ({ page }) => {
+  await setup(page);
+  for (const path of ['/focus', '/history', '/stats', '/preferences']) {
+    await page.goto(path);
+    await expect(page.locator('h1')).toBeVisible();
+    if (path === '/focus') await expect(page.getByLabel('Task name')).toBeVisible();
+    if (path === '/history') await expect(page.getByText('No sessions yet.')).toBeVisible();
+    if (path === '/stats') await expect(page.getByText('No sessions in this week yet.')).toBeVisible();
+    if (path === '/preferences') await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+    await page.addScriptTag({ content: axe.source });
+    for (const theme of ['forest', 'midnight', 'ember', 'rose']) {
+      await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme);
+      await scan(page);
+    }
+  }
+});
+
 test('body text, labels, controls and navigation are 10 percent larger', async ({ page }) => {
   await setup(page);
   if (page.viewportSize()?.width === 375) {
@@ -141,7 +158,7 @@ test('heading icons scale with their headings across pages', async ({ page }) =>
   if (page.viewportSize()?.width === 375) {
     await page.setViewportSize({ width: 320, height: 812 });
   }
-  for (const [path, count] of [['/preferences', 5], ['/history', 1], ['/stats', 4]] as const) {
+  for (const [path, count] of [['/preferences', 6], ['/history', 1], ['/stats', 4]] as const) {
     await page.goto(path);
     await expect(page.locator('h1')).toBeVisible();
     const icons = page.locator('h2 .vf-heading-icon, h3 .vf-heading-icon');
@@ -201,7 +218,7 @@ test('card headings use Work Sans while section headings retain Milkbar', async 
     await page.setViewportSize({ width: 320, height: 812 });
   }
   for (const [path, selector, count] of [
-    ['/preferences', '.profile-form h2, .profile-panel h2', 6],
+    ['/preferences', '.profile-form h2, .profile-panel h2', 7],
     ['/focus', '.focus-panel h2', 2],
     ['/history', '.history-filters h2, .history-empty h2', 3],
     ['/stats', '.stats-period h2, .stats-panel h2, .stats-panel h3', 7],

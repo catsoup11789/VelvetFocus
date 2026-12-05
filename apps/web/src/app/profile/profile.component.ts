@@ -14,6 +14,8 @@ import { FocusTimerService } from '../core/focus/focus-timer.service';
 import { ConfirmationService } from '../shared/confirmation.service';
 import { CompletionAlertsService } from '../core/focus/completion-alerts.service';
 import { ToastService } from '../shared/toast.service';
+import { THEMES, type Theme } from '../core/theme';
+import { ThemeService } from '../core/theme.service';
 
 type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinutes';
 
@@ -25,6 +27,7 @@ type PreferenceDuration = 'focusMinutes' | 'shortBreakMinutes' | 'longBreakMinut
 })
 export class ProfileComponent {
   readonly trackOptions = [{ value: 'random', label: 'Random track' }, ...AUDIO_TRACKS];
+  readonly themeOptions = THEMES;
   private readonly authService = inject(AuthService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -33,6 +36,7 @@ export class ProfileComponent {
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly timer = inject(FocusTimerService);
+  private readonly theme = inject(ThemeService);
   readonly alerts = inject(CompletionAlertsService);
   readonly audio = inject(FocusAudioService);
 
@@ -59,6 +63,7 @@ export class ProfileComponent {
     longBreakMinutes: [15, [Validators.required, Validators.min(1), Validators.max(60)]],
     selectedTrack: ['random' as AudioPreference, Validators.required],
     audioMode: ['focus' as AudioMode, Validators.required],
+    theme: ['dark' as Theme, Validators.required],
   });
 
   readonly categoryForm = this.formBuilder.nonNullable.group({
@@ -69,6 +74,10 @@ export class ProfileComponent {
     this.preferencesForm.controls.selectedTrack.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.audio.stopPreview());
+    this.preferencesForm.controls.theme.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((theme) => this.theme.apply(theme));
+    this.destroyRef.onDestroy(() => this.theme.apply(this.authService.currentUser()?.preferences.theme));
     this.destroyRef.onDestroy(() => this.audio.stopPreview());
     this.loadProfile();
   }
@@ -166,6 +175,7 @@ export class ProfileComponent {
       .subscribe({
         next: ({ user }) => {
           this.user.set(user);
+          this.preferencesForm.controls.theme.setValue(user.preferences.theme ?? 'dark');
           this.statusMessage.set('');
           this.toast.show('Preferences saved', 'Your changes have been saved.');
         },

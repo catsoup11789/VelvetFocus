@@ -20,6 +20,7 @@ const profile: UserSummary = {
     longBreakMinutes: 15,
     selectedTrack: 'chapter-by-lamplight',
     audioMode: 'focus',
+    theme: 'dark',
   },
 };
 
@@ -37,6 +38,7 @@ describe('ProfileComponent', () => {
       }),
     ),
     getProfile: vi.fn(() => of({ user: profile })),
+    currentUser: signal<UserSummary | null>(profile),
     signOut: vi.fn(),
     updatePreferences: vi.fn((preferences: UserSummary['preferences']) =>
       of({ user: { ...profile, preferences } }),

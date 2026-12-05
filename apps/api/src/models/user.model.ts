@@ -18,6 +18,7 @@ export const LEGACY_AUDIO_TRACK = 'chapter-by-lamplight';
 export const AUDIO_PREFERENCES = ['random', ...AUDIO_TRACKS] as const;
 const STORED_AUDIO_TRACKS = [...AUDIO_PREFERENCES, 'midnight-study'] as const;
 export const AUDIO_MODES = ['focus', 'break', 'mute'] as const;
+export const THEMES = ['dark', 'forest', 'midnight', 'ember', 'rose'] as const;
 
 export interface UserPreferences {
   focusMinutes: number;
@@ -25,6 +26,7 @@ export interface UserPreferences {
   longBreakMinutes: number;
   selectedTrack: (typeof STORED_AUDIO_TRACKS)[number];
   audioMode: (typeof AUDIO_MODES)[number];
+  theme: (typeof THEMES)[number];
 }
 
 export interface UserShape {
@@ -53,6 +55,7 @@ const preferencesSchema = new Schema<UserPreferences>(
       enum: AUDIO_MODES,
       default: 'focus',
     },
+    theme: { type: String, enum: THEMES, default: 'dark' },
   },
   { _id: false },
 );
