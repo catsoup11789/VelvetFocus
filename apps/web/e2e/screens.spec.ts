@@ -231,7 +231,7 @@ test.describe('profile and preferences', () => {
       categories: [...profile.categories, 'Psych'],
     };
     let preferenceUpdates = 0;
-    await page.route('**/api/user/categories', (route) =>
+    await page.route('**/api/users/categories', (route) =>
       route.fulfill({
         status: 201,
         contentType: 'application/json',
@@ -288,7 +288,7 @@ test.describe('profile and preferences', () => {
   });
 
   test('confirms category removal and moves keyboard focus to the next task', async ({ page }) => {
-    await page.route('**/api/user/categories/Reading', (route) =>
+    await page.route('**/api/users/categories/Reading', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',

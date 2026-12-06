@@ -35,7 +35,7 @@ export function createApp(
 
   app.use('/api/auth', createAuthRouter(jwtSecret, passwordResetService));
   app.use('/api/users', createUsersRouter(jwtSecret));
-  app.use('/api/user/categories', createCategoriesRouter(jwtSecret));
+  app.use('/api/users/categories', createCategoriesRouter(jwtSecret));
   app.use('/api/sessions', createSessionsRouter(jwtSecret));
   app.use('/api/analytics', createAnalyticsRouter(jwtSecret));
   app.use('/api', notFoundHandler);

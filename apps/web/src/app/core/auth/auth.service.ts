@@ -103,14 +103,14 @@ export class AuthService {
   addCategory(categoryName: string): Observable<ApiUserResponse> {
     const token = this.accessToken;
     return this.http
-      .post<ApiUserResponse>('/api/user/categories', { categoryName })
+      .post<ApiUserResponse>('/api/users/categories', { categoryName })
       .pipe(tap(({ user }) => { if (token && this.accessToken === token) this.userState.set(user); }));
   }
 
   deleteCategory(categoryName: string): Observable<ApiUserResponse> {
     const token = this.accessToken;
     return this.http
-      .delete<ApiUserResponse>(`/api/user/categories/${encodeURIComponent(categoryName)}`)
+      .delete<ApiUserResponse>(`/api/users/categories/${encodeURIComponent(categoryName)}`)
       .pipe(tap(({ user }) => { if (token && this.accessToken === token) this.userState.set(user); }));
   }
 

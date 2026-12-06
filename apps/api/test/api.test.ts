@@ -49,6 +49,19 @@ test('unknown API routes return a clear not-found error', async () => {
   });
 });
 
+test('category routes use the plural users prefix and require sign-in', async () => {
+  for (const [method, path] of [
+    ['POST', '/api/users/categories'],
+    ['DELETE', '/api/users/categories/Reading'],
+  ]) {
+    const response = await fetch(`${baseUrl}${path}`, { method });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      error: { code: 'UNAUTHORIZED', message: 'Sign in to continue.' },
+    });
+  }
+});
+
 test('malformed JSON receives a client error with a useful message', async () => {
   const response = await fetch(`${baseUrl}/api/example`, {
     method: 'POST',
